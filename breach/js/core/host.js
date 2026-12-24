@@ -46,7 +46,7 @@
     isCritical(p) { return CRIT.has(p.name.toLowerCase()); }
     kill(pid, by) {
       const p = this.procs.get(pid); if (!p) return false;
-      this.procs.delete(pid); p.dead = true; if (by === 'blue' && this.isCritical(p) && !p._mal) (this._crit = this._crit || []).push(p); this.conns = this.conns.filter(c => c.pid !== pid);
+      this.procs.delete(pid); p.dead = true; (this.ended = this.ended || []).push(p); if (this.ended.length > 80) this.ended.shift(); if (by === 'blue' && this.isCritical(p) && !p._mal) (this._crit = this._crit || []).push(p); this.conns = this.conns.filter(c => c.pid !== pid);
       if (p.svc) { const s = this.services.get(p.svc.toLowerCase()); if (s && s.pid === pid) { s.state = 'Stopped'; s.pid = 0; if (by !== 'scm') this.ev('svcCrash', { ServiceName: s.display }); } }
       this.world.em.emit('proc:exit', { host: this, p, by }); this.world.removed(p, by); return true;
     }

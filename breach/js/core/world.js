@@ -55,7 +55,7 @@
 
     /* ---------- alerts, timeline ---------- */
     /** sev: info|low|medium|high|critical. ref:{kind,ref} lets the UI jump to the evidence. fp=true for benign noise (hidden). */
-    alert(o) { const a = Object.assign({ id: 'A' + (1000 + this.alerts.length), t: this.t, at: this.now(), sev: 'medium', title: '', detail: '', host: null, source: 'XDR', tid: null, ref: null, status: 'new', fp: false }, o); this.alerts.push(a); this.em.emit('alert', a); return a; }
+    alert(o) { const a = Object.assign({ id: 'A' + (1000 + this.alerts.length), t: this.t, at: this.now(), sev: 'medium', title: '', detail: '', host: null, source: 'XDR', tid: null, ref: null, status: 'new', fp: false }, o); /* The sensor keeps a recording, so something that has ended since can still be analyzed. */ if (a.ref && B.Analyze) Object.defineProperty(a, '_rec', { value: B.Analyze.find(this, this.hosts[a.ref.host || a.host], a.ref.kind, a.ref.ref), enumerable: false }); this.alerts.push(a); this.em.emit('alert', a); return a; }
     /** side: red|blue|env */
     log(o) { const e = Object.assign({ i: this.tl.length, t: this.t, side: 'env', host: null, tid: null, title: '', detail: '', evid: [], art: null }, o); e.hs = {}; for (const h of this.hostList) e.hs[h.id] = this.hostState(h); this.tl.push(e); this.em.emit('timeline', e); return e; }
     /** true state, only for replay/debrief */

@@ -21,7 +21,7 @@
       const btn = (l, fn, cls, ic) => el('button.bx-btn' + (cls ? '.' + cls : ''), { type: 'button', onclick: e => { e.stopPropagation(); fn(e); } }, ic ? UI.icon(ic, 14) : null, el('span', l)); const sevc = s => el('span.bx-sev.' + s, s); const stc = h => { const s = K.state(h); return el('span.bx-st.' + s.cls, s.label); }; const head = (t, d, ...r) => el('header.bx-h', el('div.grow', el('h1', t), d ? el('p', d) : null), ...r);
       const tool = (id, h, x) => S.open(id, Object.assign({ host: h.id }, id === 'explorer' ? { path: 'C:\\' } : null, x));
       const evalRef = a => a.ref && { host: a.ref.host || a.host, kind: a.ref.kind, ref: a.ref.ref };
-      const refLabel = r => { if (!r) return ''; const h = r.host && w.host(r.host), o = B.Analyze.find(w, h, r.kind, r.kind === 'event' ? +r.ref : r.ref); return o ? B.Analyze.label(r.kind, o) : `${Ev.KIND[r.kind] || r.kind} (gone)`; };
+      const refLabel = r => { if (!r) return ''; const h = r.host && w.host(r.host), ref = r.kind === 'event' ? +r.ref : r.ref, live = B.Analyze.find(w, h, r.kind, ref), o = live || B.Analyze.recorded(w, h, r.kind, ref); return o ? B.Analyze.label(r.kind, o) + (live ? '' : ', ended') : `${Ev.KIND[r.kind] || r.kind} `; };
       const verdictOf = a => { const r = evalRef(a); return r ? K.verdict(r.host, r.kind, r.ref) : null; };
       const VT = { malicious: ['Malicious', 'crit'], suspicious: ['Suspicious', 'warn'], clean: ['Legitimate', 'ok'] }; const vchip = v => (v ? el('span.bx-vd.' + VT[v][1], VT[v][0]) : null);
 
