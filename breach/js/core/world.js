@@ -73,7 +73,7 @@
       this._jobs(dt);
       for (const s of this.systems) { if (this.over) return; s.step(dt); }
       this._drain = (this._drain || 0) + dt; if (this._drain >= 2) { this._drain = 0; let d = 0, iso = 0; for (const h of this.hostList) if (h.role !== 'honeypot' && h.id !== 'SOC-01') { if (h.isolated) { iso++; d += h.crit * (h.role === 'workstation' ? 0.08 : 0.13); } else if (!h.online) d += h.crit * 0.1; else if (h.role !== 'workstation' && this.shut(h)) d += h.crit * 0.12; }
-        if (iso > 2) d *= 1 + 0.3 * (iso - 2); /* one machine off the network is an incident, five are a closed company */ for (const o of this.outage.values()) d += o.drain; if (this.biz > 0 && d) { this.biz = Math.max(0, this.biz - d); this.em.emit('biz', { n: d, why: 'downtime', biz: this.biz }); if (this.biz <= 0) this.hit(0.01, 'downtime'); } }
+        if (iso > 2) d *= 1 + 0.3 * (iso - 2); /* one machine off the network is an incident, five are a closed company */ for (const o of this.outage.values()) d += o.drain; if (this.biz > 0 && d) { this.drained = (this.drained || 0) + Math.min(d, this.biz); this.biz = Math.max(0, this.biz - d); this.em.emit('biz', { n: d, why: 'downtime', biz: this.biz }); if (this.biz <= 0) this.hit(0.01, 'downtime'); } }
       if (this.t >= this.shift && !this.over) this.finish({ win: true, kind: 'held', reason: 'Shift over and the objective was never completed. The night team takes it from here.' });
     }
 
