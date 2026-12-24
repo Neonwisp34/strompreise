@@ -46,7 +46,7 @@
     isCritical(p) { return CRIT.has(p.name.toLowerCase()); }
     kill(pid, by) {
       const p = this.procs.get(pid); if (!p) return false;
-      this.procs.delete(pid); p.dead = true; this.conns = this.conns.filter(c => c.pid !== pid);
+      this.procs.delete(pid); p.dead = true; if (by === 'blue' && this.isCritical(p) && !p._mal) (this._crit = this._crit || []).push(p); this.conns = this.conns.filter(c => c.pid !== pid);
       if (p.svc) { const s = this.services.get(p.svc.toLowerCase()); if (s && s.pid === pid) { s.state = 'Stopped'; s.pid = 0; if (by !== 'scm') this.ev('svcCrash', { ServiceName: s.display }); } }
       this.world.em.emit('proc:exit', { host: this, p, by }); this.world.removed(p, by); return true;
     }
@@ -112,8 +112,8 @@
     logoff(s) { const i = this.sessions.indexOf(s); if (i < 0) return false; this.sessions.splice(i, 1); this.ev('logoff', { TargetUserName: s.user.split('\\').pop(), TargetLogonId: s.id, LogonType: LOGON[s.type] }); if (s.type === 'rdp') this.ev('rdpOff', { User: s.user, SessionID: 2 }); return true; }
 
     /* ---------- power ---------- */
-    reboot(secs, dirty) { this.online = false; this.offlineUntil = this.world.t + secs; if (dirty) this._dirty = true; this.conns = []; this.world.em.emit('host', { host: this, what: 'reboot' }); }
-    _up() { this.online = true; this.offlineUntil = 0; if (this._dirty) { this.ev('kernelPower', {}); this._dirty = false; } this.ev('boot', {}); this.world.em.emit('host', { host: this, what: 'up' }); }
+    reboot(secs, dirty) { this.online = false; this.offlineUntil = this.world.t + secs; if (dirty) this._dirty = true; this.conns = this.conns.filter(c => c.raddr === '0.0.0.0'); this.world.em.emit('host', { host: this, what: 'reboot' }); }
+    _up() { this.online = true; this.offlineUntil = 0; for (const p of this._crit || []) { p.dead = false; p.start = this.world.now(); this.procs.set(p.pid, p); const s = p.svc && this.services.get(p.svc.toLowerCase()); if (s) { s.state = 'Running'; s.pid = p.pid; } } this._crit = null; if (this._dirty) { this.ev('kernelPower', {}); this._dirty = false; } this.ev('boot', {}); this.world.em.emit('host', { host: this, what: 'up' }); }
     step(dt) {
       if (!this.online) { if (this.offlineUntil && this.world.t >= this.offlineUntil) this._up(); return; }
       this._cpuT = (this._cpuT || 0) - dt; if (this._cpuT <= 0) { this._cpuT = 1; const r = this.world.rngFx; let tot = 0; for (const p of this.procs.values()) { p.cpu = p.cpuBase ? Math.max(0, p.cpuBase * r.float(0.6, 1.4)) : (r.chance(0.12) ? r.float(0.1, 1.2) : 0); p.disk = r.chance(0.08) ? r.float(0.1, 2) : 0; tot += p.cpu; } this.cpu = U.clamp(tot, 1, 100); this.memUsed = [...this.procs.values()].reduce((a, p) => a + p.mem, 1400); }
