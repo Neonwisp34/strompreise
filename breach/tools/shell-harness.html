@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Shell harness</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/shell.css"><link rel="stylesheet" href="../css/apps.css"></head><body>
+<!-- Stand-alone test page for the OS shell. ?skip opens the desktop at once, ?full loads the defender apps, ?hud reserves the game bar. -->
+<script>
+const Q = new URLSearchParams(location.search), list = ['core/util', 'core/vfs', 'core/eventlog', 'core/host', 'core/world', 'core/analyze', 'core/actions', 'core/seed', 'core/shellcmd', 'attack/techniques', 'content/lessons', 'content/documents', 'ui/kit', 'shell/icons', 'shell/wm', 'shell/shell', 'shell/osk', 'apps/explorer', 'apps/notepad', 'apps/mail', 'apps/browser', 'apps/settings', 'apps/calc'];
+if (Q.has('full')) list.push('apps/evidence', 'apps/terminal', 'apps/taskmgr', 'apps/security', 'apps/eventvwr', 'apps/regedit', 'apps/services', 'apps/taskschd', 'apps/xdr');
+for (const s of list) document.write(`<script src="../js/${s}.js" onerror="0"><\/script>`);
+</script>
+<script>
+const B = BREACH, S = B.Shell;
+for (const [id, name, icon] of [['terminal', 'Terminal', 'terminal'], ['taskmgr', 'Task Manager', 'taskmgr'], ['security', 'Windows Security', 'shield'], ['eventvwr', 'Event Viewer', 'eventvwr'], ['regedit', 'Registry Editor', 'regedit'], ['services', 'Services', 'services'], ['taskschd', 'Task Scheduler', 'taskschd'], ['xdr', 'Bastion XDR', 'xdr']])
+  if (!B.Apps.has(id)) B.Apps.register({ id, name, icon, w: 860, h: 560, pin: true, mount(win, a) { win.body.append(B.UI.el('div.ex-none', name + ' placeholder ' + JSON.stringify(a))); } });
+if (!B.UIEvidence) B.UIEvidence = { open: (h, k, r) => S.toast({ title: 'open ' + k, text: String(r) }), analyze: (h, k, r) => B.act('analyze', { host: h, kind: k, ref: r }) };
+if (Q.has('hud')) document.documentElement.style.setProperty('--hud-h', '40px');
+function makeWorld() {
+  const w = new B.World({ seed: 7, hosts: Object.keys(B.Seed.HOSTS) }); const at = m => new Date(w.now() - m * 60000);
+  w.host('WS-FIN-07').missing = [{ kb: 'KB5068861', title: '2026-10 Cumulative Update for Windows 11 Version 25H2', vector: 'lpe' }]; w.host('WEB-01').missing = [{ kb: 'KB5070203', title: '2026-10 Security Update for the tracking portal runtime', vector: 'web' }];
+  w.mail.push(
+    { id: 'm1', t: at(3), from: 'Halden & Pryce IT Support <support@halden-pryce-it.example>', to: 'd.okafor', subject: 'Action required: invoice 88213 is on hold', body: 'Hi Dayo,\n\nYour approval is missing on invoice 88213 and the supplier is threatening to stop deliveries today.\n\nPlease open the attached form and enable editing so the signature can be recorded, or sign in here:\nhttps://portal.halden.example/approve\n\nThis has to be done before 10:00.\n\nIT Support', attach: [{ name: 'Invoice_88213_approval.docm', size: 88412, bad: 'x' }], links: [{ text: 'https://portal.halden.example/approve', href: 'https://halden-pryce-it.example/login?u=d.okafor', bad: 'x' }], auth: { spf: 'softfail', dkim: 'none', dmarc: 'fail' }, replyTo: 'helpdesk-reply@mailbox-relay.example', read: false, quarantined: false, camp: 'c1' },
+    { id: 'm2', t: at(21), from: 'Gwen Pryce <g.pryce@halden.example>', to: 'r.nakamura', subject: 'Berth 4 crane: thank you', body: 'Ren,\n\nTwo weeks early and nobody hurt. Please pass my thanks to the whole crew.\n\nGwen', attach: [], links: [], auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, read: false, quarantined: false },
+    { id: 'm3', t: at(48), from: 'Lindqvist Freight Billing <billing@lindqvist-freight.example>', to: 'd.okafor', subject: 'Statement for September', body: 'Dear customer,\n\nplease find the September statement attached. Nothing is overdue.\n\nKind regards\nLindqvist Freight', attach: [{ name: 'Statement_2026-09.pdf', size: 143022 }], links: [], auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, read: true, quarantined: false },
+    { id: 'm4', t: at(1500), from: 'Lucia Marchetti <l.marchetti@halden.example>', to: 'analyst', subject: 'Joiner accounts for Monday', body: 'Hello,\n\nfour new starters on Monday, details are on the HR share.\n\nLucia', attach: [], links: [{ text: 'the HR share', href: 'file://FS-01/HR' }], auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, read: true, quarantined: false });
+  w.local.fs.write('C:\\Users\\analyst\\Desktop\\Shift handover.txt', { content: 'Shift handover, Wednesday\r\n\r\n- Finance keeps getting invoice mails from new domains. Check the sender.\r\n- FS-01 maintenance is planned for Thursday 22:00.\r\n- Coffee machine: still broken.\r\n', owner: 'HALDEN\\analyst' }); return w;
+}
+let world = makeWorld(); window.W = world; setInterval(() => { if (S.world) S.world.step(.1); }, 100);
+S.boot(world, { skipLogin: Q.has('skip'), onReady: () => { window.READY = true; } });
+</script></body></html>

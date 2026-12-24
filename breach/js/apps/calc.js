@@ -1,0 +1,13 @@
+/* Calculator, standard mode. */
+(function (G) {
+  'use strict';
+  const B = G.BREACH, UI = B.UI, el = UI.el;
+  B.Apps.register({ id: 'calc', name: 'Calculator', icon: 'calc', w: 322, h: 510, minW: 300, minH: 420, mount(win) {
+    let cur = '0', acc = null, op = null, fresh = true, expr = ''; const E = el('div.ca-e'), V = el('div.ca-v'), g = el('div.ca-g'); win.body.append(el('div.ca', { tabindex: 0, onkeydown: key }, el('div.ca-h', 'Standard'), E, V, g));
+    const K = ['%', 'CE', 'C', '⌫', '1/x', 'x²', '√x', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '±', '0', '.', '=']; for (const k of K) g.append(el('button' + (k === '=' ? '.eq' : /^[\d.±]$/.test(k) ? '' : '.op'), { type: 'button', onclick: () => press(k) }, k));
+    const fmt = n => !isFinite(n) ? 'Cannot divide by zero' : String(+n.toPrecision(14)); const show = () => { E.textContent = expr; const [i, d] = cur.split('.'); V.textContent = /^-?\d+$/.test(i) ? i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d !== undefined ? '.' + d : '') : cur; V.style.fontSize = V.textContent.length > 16 ? '20px' : V.textContent.length > 10 ? '28px' : ''; };
+    const run = (a, o, b) => ({ '+': a + b, '−': a - b, '×': a * b, '÷': a / b }[o]);
+    function press(k) { const n = parseFloat(cur) || 0; if (/^\d$/.test(k)) { cur = fresh || cur === '0' ? k : (cur + k).slice(0, 16); fresh = false; } else if (k === '.') { if (fresh) { cur = '0.'; fresh = false; } else if (!cur.includes('.')) cur += '.'; } else if (k === 'C') { cur = '0'; acc = op = null; expr = ''; fresh = true; } else if (k === 'CE') { cur = '0'; fresh = true; } else if (k === '⌫') { cur = fresh || cur.length < 2 ? '0' : cur.slice(0, -1); } else if (k === '±') cur = fmt(-n); else if (k === '%') cur = fmt(acc !== null ? acc * n / 100 : n / 100); else if (k === '1/x') { expr = `1/(${cur})`; cur = fmt(1 / n); fresh = true; } else if (k === 'x²') { expr = `sqr(${cur})`; cur = fmt(n * n); fresh = true; } else if (k === '√x') { expr = `√(${cur})`; cur = n < 0 ? 'Invalid input' : fmt(Math.sqrt(n)); fresh = true; } else if (k === '=') { if (op) { expr = `${fmt(acc)} ${op} ${cur} =`; cur = fmt(run(acc, op, n)); acc = null; op = null; } fresh = true; } else { if (op && !fresh) { acc = run(acc, op, n); cur = fmt(acc); } else acc = n; op = k; expr = `${fmt(acc)} ${op}`; fresh = true; } show(); }
+    function key(e) { const m = { '/': '÷', '*': '×', '-': '−', '+': '+', Enter: '=', '=': '=', Backspace: '⌫', Escape: 'C', Delete: 'CE', '.': '.', ',': '.', '%': '%' }[e.key] || (/^\d$/.test(e.key) ? e.key : null); if (m && !e.ctrlKey) { e.preventDefault(); e.stopPropagation(); press(m); } } show(); win.body.firstChild.focus({ preventScroll: true });
+  } });
+})(typeof globalThis !== 'undefined' ? globalThis : window);
