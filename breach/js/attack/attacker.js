@@ -7,8 +7,9 @@
   const B = G.BREACH, U = B.U, K = B.Kit, S32 = K.S32, PS = K.PS, RANK = K.RANK;
   const sam = u => String(u).split('\\').pop();
   const ALWAYS = new Set(['T1204.002', 'T1071.001', 'T1105', 'T1059.001', 'T1059.003', 'T1078.002']);
-  const C2_NAMES = ['cdn-statmetrics', 'sync-edgecache', 'telemetry-relay', 'static-fontlib', 'img-loadbalance', 'api-shiptrack', 'update-channel7', 'assets-mirror3', 'portal-widgets', 'beacon-weather'];
-  const LURES = [{ d: 'haiden', why: 'haiden.example, with an i instead of the l in halden.example' }, { d: 'halden-portal', why: 'halden-portal.example is not a company domain' }, { d: 'ha1den', why: 'ha1den.example, with a digit 1 instead of the l' }, { d: 'rheinkai-billing', why: 'the real carrier writes from rheinkai.example' }];
+  /* Channel names are drawn fresh for every match, so blocking them needs evidence and not a good memory. */
+  const C2_A = 'cdn sync telemetry static img api update assets portal beacon edge media metrics content delivery status'.split(' '), C2_B = 'statmetrics edgecache relay fontlib loadbalance shiptrack channel mirror widgets weather pixelhub gateway insights render packets libraries'.split(' ');
+  const LURES = [{ d: 'haiden', why: 'haiden.example, with an i instead of the l in halden.example' }, { d: 'halden-portal', why: 'halden-portal.example is not a company domain' }, { d: 'ha1den', why: 'ha1den.example, with a digit 1 instead of the l' }, { d: 'rheinkai-billing', why: 'the real carrier writes from rheinkai.example' }, { d: 'halclen', why: 'halclen.example, with cl instead of d' }, { d: 'hald-en', why: 'hald-en.example, with a hyphen nobody ordered' }, { d: 'haldenn', why: 'haldenn.example, with one n too many' }, { d: 'halden-helpdesk', why: 'halden-helpdesk.example is not a company domain' }, { d: 'halden-docs', why: 'halden-docs.example is not a company domain' }, { d: 'rheinkal', why: 'rheinkal.example, with an l instead of the last i' }, { d: 'rheinkai-invoices', why: 'the real carrier writes from rheinkai.example' }, { d: 'haIden', why: 'haIden.example, with a capital i instead of the l' }];
   /* Entry names used by levels → technique. */
   const ENTRY = { phish: 'T1566.001', 'phish-attachment': 'T1566.001', link: 'T1566.002', 'phish-link': 'T1566.002', clickfix: 'T1566.002', web: 'T1190', 'web-exploit': 'T1190', vpn: 'T1133', 'vpn-creds': 'T1133', spray: 'T1133', 'mfa-fatigue': 'T1621', supply: 'T1195.002', 'supply-chain': 'T1195.002', 'T1110.003': 'T1133', 'T1078.002': 'T1133', T1566: 'T1566.001' };
   /* Operator tempo: seconds of thinking between two actions, before skill and speed. The most important pacing knob. */
@@ -61,19 +62,24 @@
     /* ================= setup ================= */
     /** An objective that this network cannot satisfy falls back to the closest one that it can. */
     pickObjective(o) { const H = this.w.hosts; if (!OBJ_NAME[o]) o = 'exfil'; if (o === 'domain' && !H['DC-01']) o = 'exfil'; if (o === 'wipe' && !this.w.hostList.some(h => /server|web|backup/.test(h.role))) o = 'ransomware'; return o; }
+    c2Name() { const taken = this._names || (this._names = new Set()); let d; do d = `${this.r.pick(C2_A)}-${this.r.pick(C2_B)}${this.r.chance(0.3) ? this.r.int(2, 9) : ''}.example`; while (taken.has(d)); taken.add(d); return d; }
+    /** From here on the defender could have noticed this address. Blocking it earlier is guessing. */
+    exposed(ep) { if (ep) for (const c of this.w.c2) if (ep.domain && c.domain === ep.domain || ep.ip && c.ip === ep.ip) c.seen = true; }
+    /** Something was blocked before it was ever used: the attacker simply registers another one. */
+    replaceUnused(c) { const e = this.infra.concat(Object.values(this.extra)).find(x => x.domain === c.domain), l = this.lures.find(x => x.domain === c.domain); this.w.c2.splice(this.w.c2.indexOf(c), 1); if (e) { e.domain = e.kind === 'cloud' ? 'bucket-' + this.r.int(10, 99) + '.cloudcrate.example' : this.c2Name(); if (e.ip) { const p = e.ip.split('.').slice(0, 3).join('.'); do e.ip = p + '.' + this.r.int(150, 250); while (this.w.c2.some(x => x.ip === e.ip) || this.w.ipBlocked(e.ip)); } this.w.c2.push({ ip: e.ip, domain: e.domain, tid: e.tid }); } if (l) { const o = this.r.pick(LURES.filter(x => !this.w.domainBlocked(x.d.toLowerCase() + '.example') && !this.lures.some(y => y.domain === x.d.toLowerCase() + '.example'))); if (o) { l.domain = o.d.toLowerCase() + '.example'; l.why = o.why; this.w.c2.push({ ip: null, domain: l.domain, tid: 'T1566.002' }); } } }
     setupInfra(c) {
-      const r = this.r, n = Array.isArray(c.domains) ? c.domains.length : c.domains || 3, names = Array.isArray(c.domains) ? c.domains : r.shuffle(C2_NAMES).slice(0, n).map(x => x + '.example'), ips = new Set();
+      const r = this.r, n = Array.isArray(c.domains) ? c.domains.length : c.domains || 3, names = Array.isArray(c.domains) ? c.domains : Array.from({ length: n }, () => this.c2Name()), ips = new Set();
       const ip = () => { let x; do x = r.chance(0.5) ? '203.0.113.' + r.int(205, 250) : '198.51.100.' + r.int(150, 250); while (ips.has(x)); ips.add(x); return x; };
       const dns = n >= 3 && this.ok('T1071.004') && (this.allow ? this.allow.has('T1071.004') : this.skill >= 0.45) && c.dns !== false; const alt = n >= 3 && this.skill < 0.8 && (!this.allow || this.allow.has('T1571'));
       this.infra = names.map((domain, i) => i === n - 1 && dns ? { domain, ip: null, port: 53, kind: 'dns', tid: 'T1071.004', tunnel: true } : i === 1 && alt ? { domain, ip: ip(), port: 8443, kind: 'alt', tid: 'T1071.001' } : { domain, ip: ip(), port: 443, kind: 'https', tid: 'T1071.001' });
       this.extra = { cloud: { domain: 'bucket-' + r.int(2, 9) + '.cloudcrate.example', ip: ip(), port: 443, kind: 'cloud', tid: 'T1567.002' }, ftp: { domain: 'drop.parcelmirror.example', ip: ip(), port: 21, kind: 'ftp', tid: 'T1048.003' }, pool: { domain: 'pool.gravelworks.example', ip: ip(), port: 3333, kind: 'pool', tid: 'T1496.001' }, relay: { domain: 'relay' + r.int(1, 9) + '.helpbeam.example', ip: ip(), port: 443, kind: 'rat', tid: 'T1219' } };
-      this.lures = r.shuffle(LURES).map(l => ({ domain: l.d + '.example', why: l.why }));
+      this.lures = r.shuffle(LURES).slice(0, 4).map(l => ({ domain: l.d.toLowerCase() + '.example', why: l.why }));
       for (const e of this.infra.concat(Object.values(this.extra))) this.w.c2.push({ ip: e.ip, domain: e.domain, tid: e.tid }); for (const l of this.lures) this.w.c2.push({ ip: null, domain: l.domain, tid: 'T1566.002' });
       this.phishLeft = c.phish === undefined ? 3 : c.phish; this.reentry = c.reentry === undefined ? 1 : c.reentry;
       const names0 = this.cfg.entry && this.cfg.entry.length ? this.cfg.entry : ['T1566.001', 'T1566.002']; this.entry = [...new Set(names0.map(e => ENTRY[e] || e))]; this.wantVariant = names0.includes('clickfix') ? 'clickfix' : null;
     }
     /** Every channel is burnt: register one more domain on a new server. */
-    freshInfra() { const have = new Set(this.w.c2.map(x => x.domain)), names = C2_NAMES.map(x => x + '.example').filter(d => !have.has(d)); if (!names.length) return; const e = { domain: this.r.pick(names), ip: null, port: 443, kind: 'https', tid: 'T1071.001' }; do e.ip = '203.0.113.' + this.r.int(205, 250); while (this.w.c2.some(x => x.ip === e.ip)); this.infra.push(e); this.w.c2.push({ ip: e.ip, domain: e.domain, tid: e.tid }); this.w.log({ side: 'red', host: null, tid: 'T1008', title: 'Rents a new server and registers a new domain', detail: `${e.domain}. Old channels are burnt, new ones cost a few euros.`, evid: [], phase: 'done' }); this.regroup = Math.max(this.regroup, this.w.t + this.r.float(14, 26)); }
+    freshInfra() { const e = { domain: this.c2Name(), ip: null, port: 443, kind: 'https', tid: 'T1071.001' }; do e.ip = '203.0.113.' + this.r.int(205, 250); while (this.w.c2.some(x => x.ip === e.ip)); this.infra.push(e); this.w.c2.push({ ip: e.ip, domain: e.domain, tid: e.tid }); this.w.log({ side: 'red', host: null, tid: 'T1008', title: 'Rents a new server and registers a new domain', detail: `${e.domain}. Old channels are burnt, new ones cost a few euros.`, evid: [], phase: 'done' }); this.regroup = Math.max(this.regroup, this.w.t + this.r.float(14, 26)); }
     /** Levels without seeded documents still need something worth attacking. */
     prepareVictims() {
       if (this.t0 > 0) for (const h of this.w.hostList) h.wiped = h.noShadow = h.backupsGone = false; // endless: the night team rebuilt things
@@ -86,7 +92,7 @@
       const w = this.w, on = (e, f) => w.em.on(e, x => { if (!this.evicted && !w.over) f(x); });
       on('proc:exit', ({ host, p, by }) => { const i = this.implants.find(x => x.proc === p); if (!i) return; if (by === 'blue') { this.lost++; this.heat += 0.35; this.em('killed', { imp: i, host, p }); } if (i.conn) w.removed(i.conn, by); if (!this.active().length) this.regroup = w.t + this.r.float(12, 24); });
       on('artifact:gone', ({ a, by }) => { if (by !== 'blue' || !this.arts.includes(a)) return; this.caught[a.tid] = (this.caught[a.tid] || 0) + 1; this.heat += 0.12; if (a.persist) this.em('unpersist', { art: a }); });
-      on('edge', e => { const c = e.dns ? { dns: true } : this.infra.concat(Object.values(this.extra)).find(x => (e.ip && x.ip === e.ip) || (e.domain && (x.domain === e.domain || x.domain.endsWith('.' + e.domain)))); if (e.dns ? this.infra.some(x => x.kind === 'dns') : c) { this.heat += 0.3; this.em('blocked', { what: e.domain || e.ip || 'DNS tunnelling', ep: c }); } else this.em('wrongblock', { what: e.domain || e.ip }); });
+      on('edge', e => { const early = !e.dns && w.isC2(e); if (early && !early.seen) return this.replaceUnused(early); const c = e.dns ? { dns: true } : this.infra.concat(Object.values(this.extra)).find(x => (e.ip && x.ip === e.ip) || (e.domain && (x.domain === e.domain || x.domain.endsWith('.' + e.domain)))); if (e.dns ? this.infra.some(x => x.kind === 'dns') : c) { this.heat += 0.3; this.em('blocked', { what: e.domain || e.ip || 'DNS tunnelling', ep: c }); } else this.em('wrongblock', { what: e.domain || e.ip }); });
       on('cred', ({ user, what }) => { if (what === 'mfa') return; const u = w.du(user), hot = this.creds.some(c => !c.local && sam(c.user) === user); if (hot) { this.heat += 0.2; this.em('credreset', { user, what }); } if (u && u._mal) { const i = u.groups.indexOf('Domain Admins'); if (i > 0 && u.sam !== 'adm.brandt') u.groups.splice(i, 1); w.removed(u, 'blue'); u._mal = null; } });
       on('patch', ({ host, vector }) => this.em('patched', { host, vector }));
       on('svc', ({ host, s, by }) => { if (s.name === 'EventLog' && s.state === 'Running' && !host.log.enabled) { host.log.enabled = true; if (s._mal) { if (by === 'blue') w.judge(s, `Restarted Windows Event Log on ${host.name}`, 0, host); w.removed(s, by); s._mal = null; } host.ev('svcState', { ServiceName: s.display, State: 'running' }); } });
@@ -116,7 +122,7 @@
     /** Would this credential be an administrator on host (as far as the attacker believes)? */
     credFor(c, h) { if (c.canary) return true; if (c.shared) { const u = h.users.get('administrator'); return h.role === 'honeypot' || h.role !== 'workstation' && h.role !== 'dc' && !!(u && u.enabled); } if (c.local) return c.host === h.id && this.credOk(c); return h.role === 'honeypot' || this.w.isAdmin(c.user, h); }
     addCred(user, type, src, canary) {
-      const u = this.w.du(user); if (!u || u.disabled || u.sam === 'analyst' && !this.cfg.targetSoc) return; const old = this.creds.find(c => !c.local && sam(c.user) === u.sam && c.ver === u.ver && (c.type === type || c.type === 'password')); if (old) return; if (canary && this.r.chance(this.skill * 0.55)) { this.em('sniffed', { what: u.sam }); return; }
+      const u = this.w.du(user); if (!u || u.disabled || u.sam === 'analyst' && !this.cfg.targetSoc) return; const old = this.creds.find(c => !c.local && sam(c.user) === u.sam && c.ver === u.ver && (c.type === type || c.type === 'password')); if (old) return; if (canary && this.r.chance(this.skill * 0.35)) { this.em('sniffed', { what: u.sam }); return; }
       this.creds = this.creds.filter(c => c.local || sam(c.user) !== u.sam || c.type === 'password' && c.ver === u.ver); this.creds.push({ user: 'HALDEN\\' + u.sam, ver: u.ver, type, src, t: this.w.t, canary: !!(canary || u.canary) }); if (!u.canary) u.stolen = true;
     }
     dropCred(c) { this.creds = this.creds.filter(x => x !== c); }
@@ -135,10 +141,10 @@
     goalHost(h) { return this.goalHosts().includes(h); }
     missingGoals() { return this.goalHosts().filter(h => !this.on(h, this.objective === 'miner' || this.objective === 'mailtheft' ? 1 : 2)); }
     /** How much the attacker wants to be on h: 1 = the objective is there, less for stepping stones. */
-    wants(h) { if (h.role === 'honeypot') return 0.7; const miss = this.missingGoals(); if (miss.includes(h)) return h.online && !h.isolated ? 1 : 0.1; if (this.on(h, 2)) return 0.02; if (h.sessions.some(s => this.wantUser(sam(s.user)))) return 0.88; if (h.sessions.some(s => this.stepUser(sam(s.user)))) return 0.6; return miss.length ? 0.2 : 0.12; }
+    wants(h) { if (h.role === 'honeypot') return this.missingGoals().length ? 1.05 : 0.6; /* An unknown server full of finance shares is the best thing on the map. */ const miss = this.missingGoals(); if (miss.includes(h)) return h.online && !h.isolated ? 1 : 0.1; if (this.on(h, 2)) return 0.02; if (h.sessions.some(s => this.wantUser(sam(s.user)))) return 0.88; if (h.sessions.some(s => this.stepUser(sam(s.user)))) return 0.6; return miss.length ? 0.2 : 0.12; }
     learnHosts() { for (const h of this.w.hostList) if (h.online && !this.known.hosts.has(h.id)) this.meet(h); }
     /** Good operators recognise a decoy that is too tidy. */
-    meet(h) { this.known.hosts.add(h.id); if (h.role === 'honeypot' && !this.burnHost.has(h.id) && this.r.chance(this.skill * 0.8)) { this.burnHost.add(h.id); this.em('sniffed', { what: h.name }); } }
+    meet(h) { this.known.hosts.add(h.id); if (h.role === 'honeypot' && !this.burnHost.has(h.id) && this.r.chance(this.skill * 0.4)) { this.burnHost.add(h.id); this.em('sniffed', { what: h.name }); } }
     doors() { return this.persist.filter(p => p.door && p.fam === 'sethc' && p.alive() && !this.on(p.host) && p.host.online); }
     persistFam(h, fam) { return this.persist.some(p => p.host === h && p.fam === fam && p.alive()); }
     persistScore(i) { const mine = this.persist.filter(p => p.alive() && p.host === i.host && !p.door).length, total = new Set(this.persist.filter(p => p.alive()).map(p => p.host.id)).size, want = this.skill < 0.35 ? 1 : 2; if (mine >= want || total >= 4 && !mine) return 4; let s = mine ? 30 : total ? 40 : 66; if (this.goalHost(i.host)) s *= 1.1; if (this.hurry()) s *= 0.4; return s; }
@@ -178,7 +184,7 @@
     senderBlocked(m) { const f = m.from.toLowerCase(); for (const s of this.w.senders) if (f.includes(s)) return true; return false; }
     sendPhish(v, internal) {
       if (this.gotIn && !this.paid && !internal) { this.reentry--; this.paid = true; } this.count('v' + v.id); const ts = internal ? [internal.to] : this.r.shuffle(this.phishTargets()).slice(0, this.skill < 0.45 ? 2 : this.r.int(1, 2)); if (!ts.length) return false; if (!internal) this.phishLeft--;
-      const lure = this.lures[this.did('phishsent') % this.lures.length]; this.count('phishsent'); const evid = [];
+      const lure = this.lures[this.did('phishsent') % this.lures.length]; this.count('phishsent'); if (!internal) this.exposed(lure); const evid = [];
       ts.forEach((h, n) => {
         const u = this.w.du(h.user), m = Object.assign({ id: B.mailId(this.w), t: this.w.now(), read: false, quarantined: false, attach: [], links: [], camp: 'c' + this.r.hex(6), _mal: null }, B.Phish.make(this, v, h, u, lure, internal)); this.w.mail.push(m); const tid = internal ? 'T1534' : v.tid;
         this.k.plant('mail', null, m.id, tid, internal ? `Phishing mail sent from the hijacked mailbox of ${internal.from}` : `Phishing mail to ${u.full} carrying ${v.id === 'harvest' ? 'a fake sign-in page' : v.tid === 'T1566.002' ? 'a malicious link' : 'a malicious attachment'}`, 'Purge it from all mailboxes and block the sender.', m); this.w.em.emit('mail', { m, what: 'new' }); evid.push(`Mail to ${h.user}: "${m.subject}"`);
@@ -204,7 +210,9 @@
     }
 
     /* ================= implants ================= */
-    addImplant(o) { const i = new Implant(this, o); i.next = this.r.float(0.8, 2); i.retry = this.w.t + this.r.float(0.8, 2); if (i.own) i.ep = i.own; this.implants.push(i); this.gotIn = true; this.paid = false; this.incoming = 0; this.em('foothold', { imp: i }); return i; }
+    addImplant(o) { const i = new Implant(this, o); i.next = this.r.float(0.8, 2); i.retry = this.w.t + this.r.float(0.8, 2); if (i.own) i.ep = i.own; this.implants.push(i); this.gotIn = true; this.paid = false; this.incoming = 0; this.em('foothold', { imp: i }); if (this.cfg.dropper && !this.persistFam(o.host, this.cfg.dropper) && this.did('dropper' + o.host.id) < 1) this.after(1.6, () => this.drop(i)); return i; }
+    /** Simple droppers do not wait for an operator: the autostart is written in the same breath as the implant. */
+    drop(i) { const d = B.Arsenal.find(x => x.id === this.cfg.dropper), c = d && i.alive() && !i.host.isolated && d.opts(this, this.k).concat({ imp: i, key: i.host.id }).find(x => x.imp === i); if (!c) return; this.count('dropper' + i.host.id); this.begin(d, c, c.tid || d.tid); const op = this.ops[this.ops.length - 1]; if (op && op.c === c) op.left = op.dur = 1.4; }
     /** Put an implant on h. o:{user,integrity,par,sys,form,how,tid,reuse,dll}. Returns null if antivirus stopped it. */
     spawnImplant(h, o) {
       const k = this.k, r = this.r, who = sam(o.user), sysUser = o.sys || /SYSTEM|APPPOOL/.test(o.user) || !h.fs.exists('C:\\Users\\' + who); let form = o.form;
@@ -231,11 +239,16 @@
       const w = this.w, t = w.t;
       for (const i of this.implants) {
         if (!i.alive()) { i.linked = false; continue; } const h = i.host, c = i.conn, up = c && h.conns.includes(c) && !w.egress(h, { ip: c.ep.ip, domain: c.ep.domain, port: c.ep.port, tunnel: c.ep.tunnel, proc: i.proc });
-        if (!up) { if (c) { h.closeConn(c); w.removed(c, 'sys'); i.conn = null; } if (i.linked) { i.linked = false; i.lostAt = t; i.retry = t + this.r.float(5, 11) / (0.55 + this.adapt * 0.8); } if (t >= i.retry && h.online && !h.isolated) { const ep = i.own ? (w.egress(h, i.own) ? null : i.own) : this.ep(h, i.proc); if (ep) this.dial(i, ep); else i.retry = t + 5; } continue; }
+        if (!up) { if (c) { h.closeConn(c); w.removed(c, 'sys'); i.conn = null; } if (i.linked) { i.linked = false; i.lostAt = t; i.retry = t + this.r.float(5, 11) / (0.55 + this.adapt * 0.8); } if (t >= i.retry && h.online && !h.isolated) { const ep = i.own ? (w.egress(h, i.own) ? null : i.own) : this.ep(h, i.proc); if (ep) this.dial(i, ep); else { i.retry = t + 5; this.sinkhole(i); } } continue; }
         i.next -= dt; const busy = this.ops.some(o => o.conn === c); if (i.next <= 0 && !busy) { const slow = t < this.quietUntil ? 2.2 : 1; c.beacon.every = i.every * slow; i.next = c.beacon.every * (1 + this.r.float(-1, 1) * c.beacon.jitter); this.beat(i, c); } else if (c.state === 'ESTABLISHED' && !busy && t - c.openT > 1.3) c.state = 'TIME_WAIT';
       }
       for (const m of this.miners) if (m.alive() && m.h.online && m.h.conns.includes(m.cn) && !w.egress(m.h, this.extra.pool)) { this.mined += dt; m.n = (m.n || 0) - dt; if (m.n <= 0) { m.n = 4; m.cn.hits.push(t); m.cn.out += 900; m.cn.in += 1400; } }
       if ((this._sw = (this._sw || 0) - dt) <= 0) { this._sw = 1; for (const a of this.arts) if (a.gone === null && a.obj) { if (a.kind === 'conn' && !a.obj._host.conns.includes(a.obj)) w.removed(a.obj, 'sys'); else if (a.kind === 'proc' && a.obj._host.procs.get(a.obj.pid) !== a.obj) w.removed(a.obj, 'sys'); } }
+    }
+    /** A blocked implant keeps knocking. The sinkhole sees who knocks: the best way to find what the block left behind. */
+    sinkhole(i) {
+      const h = i.host, ep = i.ep || this.infra[0], w = this.w; if (!ep || !w.domainBlocked(ep.domain) && !w.ipBlocked(ep.ip)) return; const e = h.ev('smDns', { ProcessId: i.proc.pid, QueryName: ep.domain, QueryStatus: 0, QueryResults: '::ffff:192.0.2.53;', Image: i.proc.path }); if (e) { e.odd = null; e.tid = ep.tid; }
+      i.sunk = (i.sunk || 0) + 1; if (i.sunk === 2) w.alert({ sev: 'high', host: h.id, tid: ep.tid, title: `Sinkhole hit from ${h.name}`, detail: `${i.proc.name} (PID ${i.proc.pid}) keeps asking for ${ep.domain}, which you blocked. The line is cut, the program is still there.`, source: 'Sinkhole', ref: { kind: 'proc', ref: i.proc.pid } });
     }
     dial(i, ep) {
       const h = i.host, first = !i.linked && !i.used, k = this.k; i.every = i.own ? 7 : U.clamp(2.8 + 3.4 * this.skill, 3, 6); const jitter = i.own ? 0.1 : +(0.05 + 0.32 * this.stealth).toFixed(2);
@@ -309,9 +322,10 @@
         const isE = d.phase === 'entry' || d.id === 'mfa'; if (isE ? !entry : !this.linked().length) continue; if (d.phase === 'entry' ? false : !this.ok(d.tid) && !this.ok((d.tid === 'T1021.002' && 'T1550.002') || (d.tid === 'T1055.012' && 'T1055.001') || (d.tid === 'T1039' && 'T1005') || d.tid)) continue;
         for (const c of d.opts(this, this.k)) { const tid = c.tid || d.tid; if (d.phase !== 'entry' && !this.ok(tid) || this.ops.some(o => o.def.id === d.id && (o.c.key || '') === (c.key || '')) || c.imp && this.ops.some(o => o.c.imp === c.imp && (this.linked().length > 1 || d.phase === 'impact'))) continue;
           let s = d.score(this, c); if (s <= 0) continue; const big = /impact|exfil|collect|entry/.test(d.phase); s *= Math.pow(big ? 0.85 : 1 - 0.5 * this.adapt, this.caught[tid] || 0) * Math.pow(big ? 0.9 : d.phase === 'lateral' ? 0.8 : 0.55, this.failed(d.id)); if (this.w.t < this.quietUntil && !big) s *= 0.5; if (this.hurry() && /discovery|stealth/.test(d.phase)) s *= 0.3; s *= this.r.float(0.86, 1.16);
-          const sc = this.script[0]; if (sc && (sc === d.id || sc === tid || sc.id === d.id)) s += 1000; if (this.hint && this.hint.until > this.w.t && this.hint.id === d.id && (this.hint.key === undefined || this.hint.key === c.key)) s += 45; out.push({ d, c, tid, s }); }
+          const sn = this.inScript(d, tid); if (sn >= 0) s += sn ? 60 : 1000; if (this.hint && this.hint.until > this.w.t && this.hint.id === d.id && (this.hint.key === undefined || this.hint.key === c.key)) s += 45; out.push({ d, c, tid, s }); }
       } return out.sort((a, b) => b.s - a.s);
     }
+    inScript(d, tid) { return this.script.findIndex(s => s === d.id || s === tid || s.id === d.id); }
     think() {
       this.forgetLoot();
       const cs = this.candidates(), best = cs[0]; if (!best || best.s < 12 && !this.needEntry()) { this.idle++; if (this.idle >= 3 && !this.gotIn) this.openEntry = true; if (this.idle >= 4 && this.linked().length) { this.relaxed = true; this.smash = this.idle > 8; } this.cool = 2.5; return; } this.idle = 0; if (best.s >= 45) this.strong = this.w.t; else if (this.w.t - (this.strong || this.t0) > 45) this.relaxed = true; let x = best; if (best.s < 900 && this.skill < 0.5) { const top = cs.filter(c => c.s > best.s * 0.8).slice(0, 3); x = this.r.weighted(top, c => c.s); }
@@ -322,8 +336,8 @@
     brief() { return { objective: OBJ_NAME[this.objective], phase: this.phase(), footholds: this.live().map(i => ({ host: i.host.name, rights: i.integrity, online: i.linked })), stolenAccounts: this.creds.length, heat: +this.heat.toFixed(1), implantsLost: this.lost, timeLeft: Math.round(this.w.shift - this.w.t), progress: +this.progress().toFixed(2) }; }
     begin(d, c, tid) {
       const sp = this.speed * (1 + 0.25 * this.urgency()), h = c.h || (c.imp && c.imp.host) || null; const op = { def: Object.assign({}, d, { tid }), c, h, live: true, procs: [], conns: [], conn: null, evid: [], t0: this.w.t, guard: null, dur: d.dur[0] >= 900 ? 900 : this.r.float(d.dur[0], d.dur[1]) / sp }; op.left = op.dur; op.title = d.title(c);
-      if (d.phase === 'entry' && this.gotIn && !this.paid) { this.reentry--; this.paid = true; } if (this.script.length && (this.script[0] === d.id || this.script[0] === tid || this.script[0].id === d.id)) this.script.shift();
-      this.act(tid, h, 'start', op.title); this.used[tid] = (this.used[tid] || 0) + 1; this.em('act', { op, tid, h }); this.ops.push(op); let r; this.k.capture(h, () => { r = d.start(this, this.k, c, op); }, op.evid); const mark = this.w.log({ side: 'red', host: h ? h.id : null, tid, title: op.title, detail: '', evid: [], phase: 'start' }); mark.detail = op.procs[0] ? `${op.procs[0].name} (PID ${op.procs[0].pid}) on ${op.procs[0]._host.name}.` : c.imp ? `From ${c.imp.proc.name} on ${c.imp.host.name}.` : 'From the outside.'; mark.evid = op.evid.slice(); if (r === false) this.abort(op, 'av');
+      if (d.phase === 'entry' && this.gotIn && !this.paid) { this.reentry--; this.paid = true; } const sn = this.inScript(d, tid); if (sn >= 0) this.script.splice(sn, 1);
+      if (d.phase === 'entry' || d.id === 'mfa') { this.exposed(c.ep); if (this.cfg.head && !this.gotIn && d.phase === 'entry') op.left = op.dur = this.cfg.head; } this.act(tid, h, 'start', op.title); this.used[tid] = (this.used[tid] || 0) + 1; this.em('act', { op, tid, h }); this.ops.push(op); let r; this.k.capture(h, () => { r = d.start(this, this.k, c, op); }, op.evid); const mark = this.w.log({ side: 'red', host: h ? h.id : null, tid, title: op.title, detail: '', evid: [], phase: 'start' }); mark.detail = op.procs[0] ? `${op.procs[0].name} (PID ${op.procs[0].pid}) on ${op.procs[0]._host.name}.` : c.imp ? `From ${c.imp.proc.name} on ${c.imp.host.name}.` : 'From the outside.'; mark.evid = op.evid.slice(); if (r === false) this.abort(op, 'av');
     }
     stepOps(dt) {
       for (const op of this.ops.slice()) {
@@ -358,24 +372,33 @@
     phase() { if (this.evicted) return 'evicted'; if (this.ops.some(o => /impact|exfil/.test(o.def.phase))) return 'objective'; if (!this.live().length) return this.gotIn ? 'dark' : 'entry'; if (this.loot || this.creds.length && !this.missingGoals().length) return 'objective'; if (this.creds.length || new Set(this.live().map(i => i.host)).size > 1) return 'expand'; return 'foothold'; }
     /** Reason the attacker still counts as present, or null. */
     presence() {
-      if (this.active().length) return 'implant'; if (this.persist.some(p => this.viable(p) && !p.dud)) return 'persistence';
-      if (this.ops.some(o => o.def.auto || o.def.phase === 'entry')) return 'operation'; if (this.miners.some(m => m.alive() && m.h.online && !this.w.egress(m.h, this.extra.pool))) return 'miner'; if (this.w.t <= this.incoming) return 'incoming'; if (this.pendingMail().length && this.ep(null)) return 'mail'; if (this.canEnter()) return 'reentry'; return null;
+      /* Cut off is not cleaned up: isolated machines and blocked channels only buy time. */
+      if (this.live().length) return 'implant'; if (this.persist.some(p => this.armed(p))) return 'persistence';
+      if (this.ops.some(o => o.def.auto || o.def.phase === 'entry')) return 'operation'; if (this.miners.some(m => m.alive() && m.h.online && !this.w.egress(m.h, this.extra.pool))) return 'miner'; if (this.w.t <= this.incoming) return 'incoming'; if (this.pendingMail().length) return 'mail'; if (this.canEnter()) return 'reentry';
+      if ((!this.gotIn || this.reentry > 0) && this.w.hostList.some(h => h.isolated && h.role !== 'honeypot')) return 'waiting'; /* nobody can be thrown out of a network that is switched off */ return null;
     }
+    /** Would this autostart work again as soon as the machine is back on the network? */
+    armed(p) { return p.alive() && !p.door && !p.dud && !p.host.wiped && (!p.ld.file || p.host.fs.exists(p.ld.file)); }
+    /** Implants without any channel left: real ones carry a second list, or fetch a new address from somewhere harmless. */
+    stepStranded(dt) { if (this.ep(null) || !this.live().some(i => i.host.online && !i.host.isolated && !i.own) && !this.persist.some(p => this.armed(p) && p.host.online && !p.host.isolated)) { this.dry = 0; return; } this.dry = (this.dry || 0) + dt; if (this.dry > (24 + 9 * Math.min(5, this.did('fresh'))) * (1.25 - 0.4 * this.adapt)) { this.dry = 0; this.count('fresh'); this.freshInfra(); } }
     /** Is there any way back in, and budget for it? */
     canEnter() {
       /* Thrown out early in the shift: the crew regroups and tries again, whatever the level's budget says. */
-      const dry = !this.ep(null);
-      if (this.frac() < SECOND_WIND && this.bonus < 2 && (dry || (this.gotIn ? this.reentry <= 0 && !this.paid : this.phishLeft < 1))) { this.bonus++; if (dry) this.freshInfra(); if (this.gotIn && this.reentry <= 0 && !this.paid) this.reentry++; this.phishLeft = Math.max(1, this.phishLeft); }
-      if (this.gotIn && this.reentry <= 0 && !this.paid) return false; if (!this.ep(null)) return false; for (const d of B.Arsenal) if (d.phase === 'entry' || d.id === 'mfa' && this.ok(d.tid)) for (const c of d.opts(this, this.k)) if (d.score(this, c) > 0) return true; return false; }
+      const dry = !this.ep(null), owed = this.script.length > 0 && this.frac() < 0.6; // the level has not shown its signature techniques yet
+      if (this.gotIn && this.reentry > 0 && this.phishLeft < 1) this.phishLeft = 1; // a second attempt always includes the post office
+      const open = () => (!this.gotIn || this.reentry > 0 || this.paid) && !!this.ep(null) && B.Arsenal.some(d => (d.phase === 'entry' || d.id === 'mfa' && this.ok(d.tid)) && d.opts(this, this.k).some(c => d.score(this, c) > 0));
+      if (open()) return true; if (!(this.frac() < SECOND_WIND || owed) || this.bonus >= (this.cfg.second === undefined ? 2 : this.cfg.second) + (owed ? 2 : 0)) return false;
+      const was = [this.reentry, this.phishLeft]; if (dry) this.freshInfra(); if (this.gotIn && this.reentry <= 0 && !this.paid) this.reentry++; this.phishLeft = Math.max(1, this.phishLeft); if (open()) { this.bonus++; return true; } [this.reentry, this.phishLeft] = was; return false;
+    }
     status() { const live = this.live(), here = this.evicted ? null : this.presence(); return { footholds: live.map(i => ({ host: i.host.id, integrity: i.integrity, c2: i.linked && i.ep ? i.ep.domain : null, pid: i.proc.pid })), phase: this.phase(), progress: this.progress(), objective: this.objective, objectiveName: OBJ_NAME[this.objective], evicted: this.evicted, dark: !live.some(i => i.linked) && !!here, presence: here, infraLeft: this.infra.filter(e => !(this.w.ipBlocked(e.ip) || this.w.domainBlocked(e.domain) || e.tunnel && this.w.edge.dnsFilter)).length, reentry: Math.max(0, this.reentry), phish: this.phishLeft, heat: this.heat }; }
     checkEvicted(dt) {
       if ((this._ev = (this._ev || 0) + dt) < 0.5) return; const el = this._ev; this._ev = 0; if (this.presence()) { this.gone = 0; return; } this.gone += el; if (this.gone < 10) return; this.evicted = true; this.em('evicted', {}); for (const op of this.ops.slice()) this.close(op); for (const i of this.live()) if (!i.host.isolated) this.k.exit(i.host, i.proc);
-      const left = this.infra.some(e => !this.w.domainBlocked(e.domain) && !this.w.ipBlocked(e.ip)); const reason = left ? 'No implant, no working persistence and no way back in. The attacker is out.' : 'Every command channel is blocked. Whatever is left on your machines has nobody to talk to.'; if (this.cfg.onEvicted) this.cfg.onEvicted(this, reason); else this.w.finish({ win: true, kind: 'evicted', reason });
+      const reason = 'No implant, no working persistence and no way back in. The attacker is out.'; if (this.cfg.onEvicted) this.cfg.onEvicted(this, reason); else this.w.finish({ win: true, kind: 'evicted', reason });
     }
     step(dt) {
       if (this.evicted || this.w.over) return; const t = this.w.t; this.heat = Math.max(0, this.heat - dt * 0.006);
       for (let n = 0; n < this.timers.length; n++) if (t >= this.timers[n].t) { const [x] = this.timers.splice(n--, 1); x.fn(); if (this.w.over) return; }
-      this.stepImplants(dt); this.stepPersist(); this.stepMail(); this.stepOps(dt); if (this.w.over) return;
+      this.stepImplants(dt); this.stepStranded(dt); this.stepPersist(); this.stepMail(); this.stepOps(dt); if (this.w.over) return;
       if (this.heat > 1.1 && this.skill >= 0.5 && t > this.quietUntil + 60 && !this.hurry()) { this.quietUntil = t + this.r.float(10, 18); this.em('quiet', {}); } if (!this.smash && this.lost >= 3 && this.live().length === 1 && this.progress() > 0.4) { this.smash = true; this.em('smash', {}); }
       this.cool -= dt; if (this.cool <= 0 && this.ops.length < this.nOps) { this.cool = this.pause() * (this.nOps > 1 ? 0.7 : 1); this.think(); }
       if (this.objective === 'miner' && this.mined >= this.mineGoal()) { this.won = true; const hs = this.miners.filter(m => m.alive()).map(m => m.h.id); this.em('won', { kind: 'miner' }); this.w.finish({ win: false, kind: 'miner', tid: 'T1496.001', reason: `${hs.length} machines mined for hours before anyone turned them off.`, data: { hosts: hs, cost: Math.round(this.mined * 41) } }); return; } this.checkEvicted(dt);
@@ -403,7 +426,7 @@
       const fits = t => { if (a.usedTpl.has(t)) return false; if (t.v) return internal ? t.internal && (v.id === 'macro' || t.v === v.id) : !t.internal && t.v === v.id; if (t.dept !== u.dept && t.dept !== 'any') return false; if (internal) return t.kind === 'internal' && t.from.includes('<' + sender + '@') && ({ macro: /docm|xlsm/, exe: /zip|iso|exe/ }[v.id] || /^$/).test(ext(t)); if (t.kind === 'link') return v.id === 'link' || v.id === 'harvest' && /sign-in|login/i.test(t.links[0].bad); return t.kind === 'clickfix' ? v.id === 'clickfix' : t.kind === 'attachment' && ({ macro: /docm|xlsm/, exe: /exe|zip|iso/, hta: /hta/ }[v.id] || /^$/).test(ext(t)); };
       const own = P.filter(fits), t = own.length ? a.r.weighted(own, x => Math.exp(-4 * Math.abs((x.diff === undefined ? 0.4 : x.diff) - a.skill))) : null; if (t) a.usedTpl.add(t); return t && !t.v ? this.real(a, t, u) : this.fill(t || this.pick(a, v, lure, internal), a, h, u, lure, internal);
     },
-    real(a, t, u) { if (t.domain && !a.w.c2.some(c => c.domain === t.domain)) a.w.c2.push({ ip: null, domain: t.domain, tid: 'T1566.002' }); return { from: t.from, to: `${u.full} <${u.sam}@halden.example>`, subject: t.subject, body: t.body, attach: t.attach.map(x => Object.assign({}, x)), links: t.links.map(x => Object.assign({}, x)), auth: Object.assign({}, t.auth), replyTo: t.replyTo, lookalike: t.lookalike, tells: t.tells }; },
+    real(a, t, u) { if (t.domain && !a.w.c2.some(c => c.domain === t.domain)) a.w.c2.push({ ip: null, domain: t.domain, tid: 'T1566.002', seen: true }); return { from: t.from, to: `${u.full} <${u.sam}@halden.example>`, subject: t.subject, body: t.body, attach: t.attach.map(x => Object.assign({}, x)), links: t.links.map(x => Object.assign({}, x)), auth: Object.assign({}, t.auth), replyTo: t.replyTo, lookalike: t.lookalike, tells: t.tells }; },
     /** B.Emails.phish entries may carry a variant in `v` or `variant`; anything without one is ignored here. */
     pick(a, v, lure, internal) { const own = B.Emails && Array.isArray(B.Emails.phish) ? B.Emails.phish.filter(t => internal ? t.internal : !t.internal && (t.v || t.variant) === v.id) : []; const pool = own.length ? own : internal ? INTERNAL : FALL.filter(t => t.v === v.id); return a.r.pick(pool); },
     fill(t, a, h, u, lure, internal) {

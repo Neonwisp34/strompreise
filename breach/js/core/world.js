@@ -15,7 +15,7 @@
       this.edge = { ips: new Map(), domains: new Map(), dnsFilter: false };
       this.hosts = {}; this.hostList = []; this.mail = []; this.senders = new Set(); this.alerts = []; this.jobs = []; this.queue = []; this.jobsMax = cfg.jobsMax || 3; this.tl = []; this.arts = new Map(); this.systems = [];
       this.biz = 100; this.bizLog = []; this.stats = { kills: 0, right: 0, wrong: 0, analyses: 0, detected: {}, exfil: 0, encrypted: 0, jobs: 0 };
-      this.lost = []; this.known = {}; this.reports = new Map(); this.seen = new Set(); this.c2 = [];
+      this.outage = new Map(); this.lost = []; this.known = {}; this.reports = new Map(); this.seen = new Set(); this.c2 = [];
       if (B.Seed) B.Seed.users(this);
       for (const h of cfg.hosts) this.addHost(typeof h === 'string' ? Object.assign({}, B.Seed.HOSTS[h]) : h);
     }
@@ -61,7 +61,7 @@
     /** true state, only for replay/debrief */
     hostState(h) { if (h.encrypted > 0) return 'encrypted'; if (!h.online) return 'offline'; if (h.isolated) return 'isolated'; for (const a of this.arts.values()) if (a.host === h.id && a.gone === null && a.kind !== 'mail') return 'compromised'; return 'clean'; }
     /** What the analyst can know: worst open alert or confirmed finding. */
-    knownState(h) { if (h.encrypted > 0) return 'encrypted'; if (!h.online) return 'offline'; if (h.isolated) return 'isolated'; for (const a of this.arts.values()) if (a.host === h.id && a.gone === null && a.analyzed) return 'compromised'; for (const a of this.alerts) if (a.host === h.id && a.status === 'new' && (a.sev === 'high' || a.sev === 'critical')) return 'suspicious'; return h.role === 'honeypot' ? 'honeypot' : 'clean'; }
+    knownState(h) { if (h.encrypted > 0) return 'encrypted'; if (!h.online) return 'offline'; if (h.isolated) return 'isolated'; for (const a of this.arts.values()) if (a.host === h.id && a.gone === null && a.analyzed) return 'compromised'; for (const a of this.alerts) if (a.host === h.id && a.status === 'new' && /medium|high|critical/.test(a.sev)) return 'suspicious'; return h.role === 'honeypot' ? 'honeypot' : 'clean'; }
     hit(n, why) { if (this.over) return; this.biz = U.clamp(this.biz - n, 0, 100); this.bizLog.push({ t: this.t, n, why }); this.em.emit('biz', { n, why, biz: this.biz }); if (this.biz <= 0) this.finish({ win: false, kind: 'business', reason: 'Business continuity reached zero. The attacker did not need to do anything.' }); }
     detect(tid, how) { if (!tid || this.stats.detected[tid]) return; let first = null; for (const e of this.tl) if (e.side === 'red' && e.tid === tid) { first = e.t; break; } this.stats.detected[tid] = { t: this.t, delay: first === null ? 0 : this.t - first, how }; this.em.emit('detect', { tid, how }); }
     finish(r) { if (this.over) return; this.over = Object.assign({ t: this.t }, r); this.log({ side: r.win ? 'blue' : 'red', title: r.win ? 'Incident closed' : 'Objective complete', detail: r.reason, tid: r.tid || null }); this.em.emit('over', this.over); }
@@ -72,9 +72,13 @@
       for (const h of this.hostList) h.step(dt);
       this._jobs(dt);
       for (const s of this.systems) { if (this.over) return; s.step(dt); }
-      this._drain = (this._drain || 0) + dt; if (this._drain >= 2) { this._drain = 0; let d = 0; for (const h of this.hostList) if (h.role !== 'honeypot' && h.id !== 'SOC-01') { if (h.isolated) d += h.crit * 0.08; else if (!h.online) d += h.crit * 0.1; } if (this.biz > 0 && d) { this.biz = Math.max(0, this.biz - d); this.em.emit('biz', { n: d, why: 'downtime', biz: this.biz }); if (this.biz <= 0) this.hit(0.01, 'downtime'); } }
+      this._drain = (this._drain || 0) + dt; if (this._drain >= 2) { this._drain = 0; let d = 0, iso = 0; for (const h of this.hostList) if (h.role !== 'honeypot' && h.id !== 'SOC-01') { if (h.isolated) { iso++; d += h.crit * (h.role === 'workstation' ? 0.08 : 0.13); } else if (!h.online) d += h.crit * 0.1; else if (h.role !== 'workstation' && this.shut(h)) d += h.crit * 0.12; }
+        if (iso > 2) d *= 1 + 0.3 * (iso - 2); /* one machine off the network is an incident, five are a closed company */ for (const o of this.outage.values()) d += o.drain; if (this.biz > 0 && d) { this.biz = Math.max(0, this.biz - d); this.em.emit('biz', { n: d, why: 'downtime', biz: this.biz }); if (this.biz <= 0) this.hit(0.01, 'downtime'); } }
       if (this.t >= this.shift && !this.over) this.finish({ win: true, kind: 'held', reason: 'Shift over and the objective was never completed. The night team takes it from here.' });
     }
+
+    /** A server whose file sharing is closed to everybody might as well be switched off. */
+    shut(h) { return h.fw.on && h.fw.rules.some(f => f.enabled && !f._mal && f.dir === 'In' && f.action === 'Block' && (!f.remote || f.remote === 'Any') && (!f.program || f.program === 'Any') && (!f.port || f.port === 'Any' || String(f.port).split(',').some(p => +p === (h.role === 'web' ? 443 : 445)))); }
 
     /* ---------- jobs ---------- */
     job(name, label, dur, params, done, key) {
@@ -103,7 +107,9 @@
       const cov = red.size ? det.length / red.size : 1; const o = this.over || { win: false };
       const parts = [['Techniques detected', det.length * 120], ['Detection speed', Math.round(speed * 80)], ['Correct responses', Math.min(20, s.right) * 40], [o.win ? (o.kind === 'evicted' ? 'Attacker evicted' : 'Held the line') : 'Breached', o.win ? (o.kind === 'evicted' ? 1500 : 800) : 0], ['Time to evict', o.win && o.kind === 'evicted' ? Math.round(Math.max(0, 1 - o.t / this.shift) * 900) : 0], ['Business continuity', Math.round(this.biz * (o.win ? 8 : 2))], ['False positives', -s.wrong * 60], ['Data lost', -Math.round(Math.min(800, s.exfil * 40 + s.encrypted * 8))]];
       const score = Math.max(0, parts.reduce((a, p) => a + p[1], 0));
-      let g = 'F'; if (o.win) { const q = (o.kind === 'evicted' ? 45 : 22) + cov * 25 + this.biz * 0.2 + Math.max(0, 1 - o.t / this.shift) * 15 - s.wrong * 2; g = q >= 90 ? 'S' : q >= 83 ? 'A' : q >= 72 ? 'B' : q >= 55 ? 'C' : 'D'; }
+      let g = 'F'; if (o.win) { const q = (o.kind === 'evicted' ? 45 : 22) + cov * 25 + this.biz * 0.2 + Math.max(0, 1 - o.t / this.shift) * 15 - s.wrong * 2; g = q >= 90 ? 'S' : q >= 83 ? 'A' : q >= 72 ? 'B' : q >= 55 ? 'C' : 'D';
+        /* A quick win over an attacker you never understood is still a win, but not a top grade. */
+        const goals = (this.level && this.level.goals) || [], open = goals.filter(x => !x.test(this)).length, order = 'SABCD', cap = Math.max(cov < 0.4 ? 3 : cov < 0.55 ? 2 : cov < 0.7 ? 1 : 0, Math.min(3, open)); if (order.indexOf(g) < cap) g = order[cap]; }
       return { score, grade: g, parts, coverage: cov, detected: det.map(d => d[0]), used: [...red], missed: [...red].filter(t => !s.detected[t]) };
     }
   }
