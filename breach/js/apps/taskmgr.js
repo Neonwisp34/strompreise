@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const B = G.BREACH, U = B.U, UI = B.UI, el = UI.el, S = B.Shell, K = B.AppKit, VFS = B.VFS, Ev = B.UIEvidence;
-  const APPS = /^(winword|excel|outlook|powerpnt|msedge|olk|teams|notepad|mspaint|freightline|taskmgr|windowsterminal|acrobat|onenote|mmc|code|ssms|chrome|firefox)/i;
+  const APPS = /^(winword|excel|outlook|powerpnt|msedge|olk|teams|notepad|mspaint|kistenwerk|taskmgr|windowsterminal|acrobat|onenote|mmc|code|ssms|chrome|firefox)/i;
   const PAGES = [['processes', 'Processes', 'grid'], ['performance', 'Performance', 'scan'], ['history', 'App history', 'history'], ['startup', 'Startup apps', 'power'], ['users', 'Users', 'users'], ['details', 'Details', 'view'], ['services', 'Services', 'gear']];
   const opt = { cmd: true, ppid: false, signer: false }; // optional columns, remembered for the session
   const icon = p => (/^msedge/i.test(p.name) ? 'browser' : /^outlook|^olk/i.test(p.name) ? 'mail' : /^winword/i.test(p.name) ? 'file-docx' : /^excel/i.test(p.name) ? 'file-xlsx' : /^explorer/i.test(p.name) ? 'explorer' : /^(powershell|cmd|pwsh|conhost|windowsterminal)/i.test(p.name) ? 'terminal' : /^bxsensor/i.test(p.name) ? 'xdr' : /^(msmpeng|nissrv|securityhealth)/i.test(p.name) ? 'shield' : /^(svchost|services)/i.test(p.name) ? 'services' : /^notepad/i.test(p.name) ? 'notepad' : /^taskmgr/i.test(p.name) ? 'taskmgr' : 'app');

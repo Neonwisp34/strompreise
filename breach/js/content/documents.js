@@ -14,9 +14,9 @@
     ],
     'd.okafor': [
       ['Desktop\\TODO.txt', T('- close Q3 (done)', '- rate cards 2027 (Gwen asks daily)', '- find whoever merged the cells in "Fuel_Hedging_Positions"', '- goose: cost centre 4711?', '- holiday 27.10. to 2.11.')],
-      ['Documents\\Payment run October.csv', T('date;supplier;invoice;amount_eur;status', '2026-10-05;Freightline Software GmbH;88197;4310.00;paid', '2026-10-07;Nordpalett;Q3-DEP;2184.00;disputed', '2026-10-09;Rheinblick Canteen;1009;1877.40;paid', '2026-10-12;Feed & Seed;0312;14.20;approved (goose)', '2026-10-16;Coldstore Systems Ltd;20261;990.00;open')],
+      ['Documents\\Payment run October.csv', T('date;supplier;invoice;amount_eur;status', '2026-10-05;Kistenwerk Software GmbH;88197;4310.00;paid', '2026-10-07;Nordpalett;Q3-DEP;2184.00;disputed', '2026-10-09;Rheinblick Canteen;1009;1877.40;paid', '2026-10-12;Feed & Seed;0312;14.20;approved (goose)', '2026-10-16;Coldstore Systems Ltd;20261;990.00;open')],
       ['Documents\\Rules for spreadsheets.txt', T('1. No merged cells.', '2. No merged cells.', '3. A colour is not a data type.', '4. One sheet, one table.', '5. "final_v2_NEW_final" is a cry for help.', '6. See rule 1.')],
-      ['Documents\\Supplier call-back list.txt', T('Bank details changed? CALL. Use the number from the OLD invoice.', '', 'Freightline   +49 30 5550 114', 'Nordpalett    +47 22 555 018', 'Coldstore     +44 20 7946 0133')],
+      ['Documents\\Supplier call-back list.txt', T('Bank details changed? CALL. Use the number from the OLD invoice.', '', 'Kistenwerk   +49 30 5550 114', 'Nordpalett    +47 22 555 018', 'Coldstore     +44 20 7946 0133')],
       ['Downloads\\Invoice_88197.pdf', null, 118234], ['Downloads\\Deposit_Statement_Q3.xlsx', null, 44210], ['Documents\\Q3 reconciliation.xlsx', null, 318204], ['Pictures\\no_merged_cells_poster.png', null, 921300]
     ],
     'l.marchetti': [

@@ -164,7 +164,7 @@
     raf = requestAnimationFrame(loop); const w = Game.world; if (!w) return; const dt = Math.min(0.25, lastT ? (n - lastT) / 1000 : 0); lastT = n; if (!Game.ready) { if (atDesktop()) Game._go(); return; } if (w.over) return;
     if (!Game.paused) { acc += dt * Game.speed; let k = 0; while (acc >= 0.1 && k++ < 10 && !w.over) { acc -= 0.1; w.step(0.1); } if (k >= 10) acc = 0; }
   }
-  Game.pause = v => { v = v === undefined ? !Game.paused : v; if (Game.state !== 'playing') return; Game.paused = v; if (!v) sheetPaused = false; Game.em.emit('speed'); };
+  Game.pause = v => { v = v === undefined ? !Game.paused : v; if (Game.state !== 'playing') return; Game.paused = v; if (Game.world && !Game.autoPaused) Game.world.em.emit('paused', v); if (!v) sheetPaused = false; Game.em.emit('speed'); };
   Game.setSpeed = (s, quiet) => { Game.speed = s; Game.paused = false; if (!quiet) snd('tick'); Game.em.emit('speed'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'playing' && !Game.paused) { Game.pause(true); Game.autoPaused = true; Game.em.emit('speed'); } });
 

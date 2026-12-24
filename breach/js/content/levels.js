@@ -93,28 +93,28 @@
       brief: { from: 'Gwen, management', text: 'lenz called. the other side knows our price for harbour. to the cent\n\nsomeone is reading along. please find the hole and do not switch off the file server, the trucks need it\n\ng' },
       hosts: ['SOC-01', 'WS-FIN-07', 'WS-HR-12', 'FS-01', 'DC-01'], techs: ['T1039', 'T1074.001', 'T1560.001', 'T1071.004', 'T1048.003', 'T1567.002'], twist: 'You block the web and the data takes the DNS stairs.',
       missing: { 'FS-01': [K.smb] }, unlock: ['DNS tunnel inspection'], goals: [G1.evict, G1.noloss, G1.biz(65)],
-      attacker: { skill: 0.75, speed: 1.05, stealth: 0.75, noise: 0.6, ops: 1, objective: 'exfil', entry: ['phish-link', 'phish-attachment', 'vpn-creds'], allow: P9, infra: { domains: 4, phish: 2, reentry: 3 }, adapt: 0.8, taunt: 0.7 }, ambient: { level: 0.7 },
+      attacker: { skill: 0.75, speed: 0.95, stealth: 0.72, noise: 0.65, ops: 1, objective: 'exfil', entry: ['phish-link', 'phish-attachment', 'vpn-creds'], allow: P9, infra: { domains: 4, phish: 2, reentry: 2 }, adapt: 0.8, taunt: 0.7 }, ambient: { level: 0.7 },
       setup(w) { post(w, GWEN, 'harbour', 'nobody prints harbour. nobody mails harbour. nobody says harbour in the lift\n\ng', 14); } },
 
     { id: 'L10', n: 10, name: 'Trusted Update', tag: 'Signed, verified, malicious.', shift: 720,
-      brief: { from: 'Tomas, IT', text: 'Freightline shipped version 11.2.1 this morning. The signature is valid, the hash matches the website, all clients have it. For once we were up to date before anybody else.\n\nThat is the good news and I would like to stay with it for a moment.' },
+      brief: { from: 'Tomas, IT', text: 'Kistenwerk shipped version 11.2.1 this morning. The signature is valid, the hash matches the website, all clients have it. For once we were up to date before anybody else.\n\nThat is the good news and I would like to stay with it for a moment.' },
       hosts: ['SOC-01', 'WS-FIN-07', 'WS-HR-12', 'WS-IT-03', 'WEB-01', 'FS-01', 'BK-01'], techs: ['T1195.002', 'T1574.001', 'T1219', 'T1546.008'], twist: 'Three machines are infected at the same second, by you, on purpose.',
       missing: { 'BK-01': [K.lpeS] }, unlock: ['Backup restore'], goals: [G1.evict, G1.biz(60), G1.cover(9)],
-      attacker: { skill: 0.8, speed: 1.05, stealth: 0.65, noise: 0.7, ops: 1, objective: 'ransomware', entry: ['supply-chain'], allow: P10, script: ['rat', 'sethc'], infra: { domains: 4, phish: 1, reentry: 2 }, adapt: 0.8, taunt: 0.75 }, ambient: { level: 0.7 },
-      setup(w) { post(w, 'Freightline Service <service@freightline.example>', 'Freightline TMS 11.2.1 is available', 'Dear customers,\n\nversion 11.2.1 improves the stability of label printing and contains minor corrections. Your clients update automatically.\n\nYour Freightline team', 46); } },
+      attacker: { skill: 0.8, speed: 1.25, stealth: 0.7, noise: 0.65, ops: 1, objective: 'ransomware', entry: ['supply-chain'], allow: P10, script: ['rat', 'sethc'], infra: { domains: 4, phish: 1, reentry: 2 }, adapt: 0.8, taunt: 0.75 }, ambient: { level: 0.7 },
+      setup(w) { post(w, 'Kistenwerk Service <service@kistenwerk.example>', 'Kistenwerk TMS 11.2.1 is available', 'Dear customers,\n\nversion 11.2.1 improves the stability of label printing and contains minor corrections. Your clients update automatically.\n\nYour Kistenwerk team', 46); } },
 
     { id: 'L11', n: 11, name: 'Keys to the Kingdom', tag: 'Who owns the domain owns everyone.', shift: 780,
       brief: { from: 'cl4ude', text: 'I have been collecting tickets. Not parking tickets, I am a law-abiding intruder.\n\nTwo of your service accounts have passwords from 2019. If I ask your domain controller nicely, it will tell me the rest. It thinks I am its sister.' },
       hosts: ['SOC-01', 'WS-FIN-07', 'WS-HR-12', 'WS-IT-03', 'FS-01', 'BK-01', 'DC-01'], techs: ['T1558.003', 'T1087.002', 'T1098', 'T1136.001', 'T1003.006'], twist: 'Everything they do on DC-01 looks like administration. Reset before they crack, not after.',
       missing: { 'WS-FIN-07': [K.lpe], 'BK-01': [K.smb], 'DC-01': [K.lpeS] }, unlock: ['krbtgt reset'], goals: [G1.evict, G1.biz(55), goal('dc', 'DC-01 was never encrypted, wiped or rebuilt', w => w.hosts['DC-01'].online && !w.hosts['DC-01'].encrypted)],
-      attacker: { skill: 0.88, speed: 1.1, stealth: 0.7, noise: 0.7, ops: 1, objective: 'domain', entry: ['phish-link', 'phish-attachment', 'mfa-fatigue'], allow: null, script: ['admins', 'roast', 'acctmanip', 'user'], infra: { domains: 4, phish: 3, reentry: 3 }, adapt: 0.9, taunt: 0.8 }, ambient: { level: 0.75 },
+      attacker: { skill: 0.88, speed: 1.05, stealth: 0.7, noise: 0.7, ops: 1, objective: 'domain', entry: ['phish-link', 'phish-attachment', 'mfa-fatigue'], allow: null, script: ['admins', 'roast', 'acctmanip', 'user'], infra: { domains: 4, phish: 3, reentry: 2 }, adapt: 0.9, taunt: 0.8 }, ambient: { level: 0.75 },
       setup(w) { post(w, TOMAS, 'service accounts', 'Reminder to myself, cc you, so that somebody knows: svc-backup and svc-sql still have the old passwords. I will do it on Sunday.\n\nT.', 20); } },
 
     { id: 'L12', n: 12, name: 'Halden Falls', tag: 'The whole crew. All machines. Today.', shift: 900,
       brief: { from: 'cl4ude', text: 'I brought friends. They are also me.\n\nOne of us will go for the backups, one for the domain, and one will keep you busy. I will not tell you which one this is.\n\nIt has been a pleasure working against you. If you win, I would like a reference.' },
       hosts: ['SOC-01', 'WS-FIN-07', 'WS-HR-12', 'WS-IT-03', 'WEB-01', 'FS-01', 'BK-01', 'DC-01'], techs: ['T1486', 'T1490', 'T1489', 'T1491.001', 'T1055.012', 'T1574.001'], twist: 'Several operators at once, and some of the noise is deliberate. Protect BK-01 or there is no second chance.',
       missing: { 'WS-FIN-07': [K.lpe], 'WEB-01': [K.web, K.lpeS], 'FS-01': [K.smb], 'BK-01': [K.lpeS] }, unlock: ['Everything. Also the third drawer.'], goals: [G1.evict, G1.biz(50), goal('bk', 'The backups survive', w => { const b = w.hosts['BK-01']; return b.online && !b.encrypted && !b.backupsGone; })],
-      attacker: { skill: 0.92, speed: 1.1, stealth: 0.65, noise: 0.85, ops: 2, objective: 'ransomware', entry: ['phish-attachment', 'web-exploit', 'phish-link', 'vpn-creds'], allow: null, infra: { domains: 5, phish: 3, reentry: 3 }, adapt: 1, taunt: 1 }, ambient: { level: 0.8 },
+      attacker: { skill: 0.94, speed: 1.3, stealth: 0.7, noise: 0.8, ops: 3, objective: 'ransomware', entry: ['phish-attachment', 'web-exploit', 'phish-link', 'vpn-creds'], allow: null, infra: { domains: 5, phish: 3, reentry: 3 }, adapt: 1, taunt: 1 }, ambient: { level: 0.8 },
       setup(w) { post(w, GWEN, 'today', 'are we secure\n\ng', 2); post(w, LUCIA, 'For later', 'I have put cake in your drawer. For after.\n\nWarmly, Lucia', 5); } }
   ];
 

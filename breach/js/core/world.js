@@ -103,7 +103,7 @@
       const cov = red.size ? det.length / red.size : 1; const o = this.over || { win: false };
       const parts = [['Techniques detected', det.length * 120], ['Detection speed', Math.round(speed * 80)], ['Correct responses', Math.min(20, s.right) * 40], [o.win ? (o.kind === 'evicted' ? 'Attacker evicted' : 'Held the line') : 'Breached', o.win ? (o.kind === 'evicted' ? 1500 : 800) : 0], ['Time to evict', o.win && o.kind === 'evicted' ? Math.round(Math.max(0, 1 - o.t / this.shift) * 900) : 0], ['Business continuity', Math.round(this.biz * (o.win ? 8 : 2))], ['False positives', -s.wrong * 60], ['Data lost', -Math.round(Math.min(800, s.exfil * 40 + s.encrypted * 8))]];
       const score = Math.max(0, parts.reduce((a, p) => a + p[1], 0));
-      let g = 'F'; if (o.win) { const q = (o.kind === 'evicted' ? 45 : 22) + cov * 25 + this.biz * 0.2 + Math.max(0, 1 - o.t / this.shift) * 15 - s.wrong * 2; g = q >= 88 ? 'S' : q >= 76 ? 'A' : q >= 62 ? 'B' : q >= 48 ? 'C' : 'D'; }
+      let g = 'F'; if (o.win) { const q = (o.kind === 'evicted' ? 45 : 22) + cov * 25 + this.biz * 0.2 + Math.max(0, 1 - o.t / this.shift) * 15 - s.wrong * 2; g = q >= 90 ? 'S' : q >= 83 ? 'A' : q >= 72 ? 'B' : q >= 55 ? 'C' : 'D'; }
       return { score, grade: g, parts, coverage: cov, detected: det.map(d => d[0]), used: [...red], missed: [...red].filter(t => !s.detected[t]) };
     }
   }

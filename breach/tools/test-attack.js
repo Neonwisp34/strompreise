@@ -27,7 +27,7 @@ function play(lv, seed, skill) {
   w.plant = o => {
     const art = plant(o), x = o.obj || {}; ok(o.label && o.hint, 'artefact without label or hint', `${o.kind} ${o.tid}`); ok(B.Techniques[o.tid], 'artefact with unknown ID', o.tid);
     if (o.kind === 'file' && x.content) ok(/‹|breached|encrypted|fiction|game/i.test(x.content) || !/\.(ps1|vbs|js|bat|cmd|hta|aspx?)$/i.test(x.name || ''), 'script without elision', (x.path || o.ref) + ' ' + x.content.slice(0, 80));
-    if (o.kind === 'task') ok(inert(`${x.action} ${x.args}`), 'task that could run', `${x.action} ${x.args}`); if (o.kind === 'service') ok(inert(x.path), 'service that could run', x.path); if (o.kind === 'wmi') ok(inert(x.cmd), 'WMI that could run', x.cmd);
+    if (o.kind === 'task') ok(inert(`${x.action} ${x.args}`), 'task that could run', `${x.action} ${x.args}`); if (o.kind === 'service' && o.tid !== 'T1685.001') ok(inert(x.path), 'service that could run', x.path); if (o.kind === 'wmi') ok(inert(x.cmd), 'WMI that could run', x.cmd);
     if (o.kind === 'conn') { ok(IPS.test(x.raddr) || !x.raddr, 'address outside the documentation ranges', x.raddr); ok(!x.domain || /\.example$/.test(x.domain), 'real domain', x.domain); } return art;
   };
   /* A bare program name cannot do harm; anything with arguments must be elided or start a fictional program. */

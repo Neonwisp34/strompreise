@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const B = G.BREACH, U = B.U;
-  const DATA = /\\(appdata|temp|downloads|public|programdata)\\/i, RISKY = /\.(docm|xlsm|hta|exe|iso|zip|js|vbs)$/i, KNOWN = /(^|\.)(mailhost|newsdesk|freightline|bastion-xdr|routefinder|office-supply|rheinblick|linderfrey|coldstore|halden|nordpalett|helvar-insurance|veterinary)\.example$/i;
+  const DATA = /\\(appdata|temp|downloads|public|programdata)\\/i, RISKY = /\.(docm|xlsm|hta|exe|iso|zip|js|vbs)$/i, KNOWN = /(^|\.)(mailhost|newsdesk|kistenwerk|bastion-xdr|routefinder|office-supply|rheinblick|linderfrey|coldstore|halden|nordpalett|helvar-insurance|veterinary)\.example$/i;
   const LOUD = new Set(['T1486', 'T1490', 'T1489', 'T1485', 'T1003.006', 'T1003.003', 'T1003.001', 'T1041', 'T1567.002', 'T1048.003']);
   const RUN = ['HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'], IFEO = 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options';
 
