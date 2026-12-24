@@ -48,6 +48,6 @@
     if (a || o._tid) { verdict = badN >= 1 || kind === 'event' ? 'malicious' : 'suspicious'; conf = U.clamp(0.6 + badN * 0.12, 0, 0.98); }
     else if (o.odd || badN >= 2) { verdict = 'suspicious'; conf = 0.4; if (o.odd) facts.push({ k: 'Context', v: o.odd, bad: '' }); }
     else if (h && h.role === 'honeypot') { verdict = 'suspicious'; conf = .5; }
-    return { t: w.t, host: h ? h.id : null, kind, label: An.label(kind, o), verdict, conf, tid, tname: T ? T.name : '', why: a ? a.label : o.odd || (verdict === 'clean' ? 'Matches the known-good baseline for this organisation.' : ''), advice: a ? a.hint : '', facts, art: a ? a.id : null };
+    return { t: w.t, host: h ? h.id : null, kind, label: An.label(kind, o), verdict, conf, tid, tname: T ? T.name : '', why: a ? a.label : T ? `Trace of ${T.name} (${tid}). ${(B.Lessons && B.Lessons[tid] && B.Lessons[tid].what) || ''}`.trim() : o.odd || (verdict === 'clean' ? 'Matches the known-good baseline for this organisation.' : ''), advice: a ? a.hint : '', facts, art: a ? a.id : null };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

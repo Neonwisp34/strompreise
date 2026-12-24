@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-os-theme="light">
+<head>
+<meta charset="utf-8"><title>Defender tools harness</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/shell.css"><link rel="stylesheet" href="../css/apps.css">
+</head>
+<body>
+<script src="../js/core/util.js"></script><script src="../js/core/vfs.js"></script><script src="../js/core/eventlog.js"></script><script src="../js/core/host.js"></script><script src="../js/core/world.js"></script><script src="../js/core/analyze.js"></script><script src="../js/core/actions.js"></script><script src="../js/core/seed.js"></script><script src="../js/core/shellcmd.js"></script>
+<script src="../js/ui/kit.js"></script><script src="../js/shell/icons.js"></script><script src="../js/shell/wm.js"></script><script src="../js/shell/shell.js"></script><script src="../js/shell/osk.js"></script>
+<script src="../js/apps/explorer.js"></script><script src="../js/apps/notepad.js"></script><script src="../js/apps/mail.js"></script>
+<script src="../js/apps/evidence.js"></script><script src="../js/apps/terminal.js"></script><script src="../js/apps/taskmgr.js"></script><script src="../js/apps/security.js"></script><script src="../js/apps/eventvwr.js"></script><script src="../js/apps/regedit.js"></script><script src="../js/apps/services.js"></script><script src="../js/apps/taskschd.js"></script><script src="../js/apps/xdr.js"></script>
+<script src="../js/attack/techniques.js"></script><script src="../js/content/lessons.js"></script><script src="plant.js"></script>
+<script>
+/* A planted world, running in real time. Query: ?theme=dark&app=xdr */
+(function () {
+  const B = BREACH, q = new URLSearchParams(location.search), w = window.W = new B.World({ seed: 7, hosts: Object.keys(B.Seed.HOSTS), shift: 3000 }); window.X = PLANT(B, w);
+  B.Shell.boot(w, { skipBoot: true, skipLogin: true }); B.Shell.theme(q.get('theme') || 'light');
+  const c = w.host('WS-FIN-07').conns.find(c => c.id === X.conn); let hb = 0; window.STEP = s => { for (let i = 0; i < s * 4; i++) { w.step(.25); hb += .25; if (hb >= 4) { hb = 0; c.hits.push(w.t); c.out += 2048; c.in += 512; } } };
+  STEP(1); setInterval(() => STEP(.25), 250); if (q.get('app')) B.Shell.open(q.get('app'), Object.fromEntries(q));
+})();
+</script>
+</body>
+</html>

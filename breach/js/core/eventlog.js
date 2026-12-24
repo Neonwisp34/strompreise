@@ -112,7 +112,7 @@
       if (e.layout.length) {
         const sm = e.channel === SM; s += sm ? '' : '\n';
         for (const l of e.layout) {
-          if (l[0] === '#') { s += '\n' + l.slice(1) + ':'; continue; }
+          if (l[0] === '#') { s += (s.endsWith('\n') ? '' : '\n') + '\n' + l.slice(1) + ':'; continue; }
           if (l[0] === '=') { s += '\n' + v(l.slice(1)) + '\n'; continue; }
           const i = l.indexOf('='); const lab = i < 0 ? l : l.slice(0, i), k = i < 0 ? l : l.slice(i + 1);
           if (sm) { if (e.data[k] !== undefined) s += '\n' + lab + ': ' + v(k); } else s += '\n\t' + lab + ':' + (lab.length < 16 ? '\t\t' : '\t') + v(k);
