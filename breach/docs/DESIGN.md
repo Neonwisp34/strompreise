@@ -96,22 +96,56 @@ win/lose stings. Mute and volume in the tray.
 | Jobs cost time, clicks don't | Keeps the OS feeling real while making triage the hard part |
 | Remote administration instead of 8 desktops | It is how real responders work, and it fits an iPad |
 | All companies, people, domains (`.example`) and IPs (RFC 5737) are fictional | Nothing in the game points at anything real |
+| Eviction means no implant, no working persistence and no way back in. Isolated or blocked implants still count as present | Containment buys time, it is not a cleanup. Otherwise "isolate everything" wins |
+| Holding out until the end of the shift counts as a win, but the grade is capped at D | A stalemate should unlock the next shift, not reward it |
+| Isolating servers, blocking business domains and similar outages cost continuity, and zero continuity loses the match | Security that nobody can work with is an outage. It also stops brute-force strategies |
+| Repeated MFA prompts are answered by number matching, not by MFA alone | That is the real fix for push fatigue |
+| A real attack is always reported as malicious or suspicious. "Mark as expected" is suggested only for harmless activity | The tools may be incomplete, but they must not teach a wrong habit |
+| Processes that have already ended can still be examined from the sensor recording | Real EDR works like this, and short-lived commands would otherwise be unwinnable |
+| No scripting (`for`, `foreach`, functions) in the simulated consoles | They run a fixed set of commands against the simulated machines. Pipelines cover what an analyst needs |
+| cl4ude's messages and the technique notes sit in a strip under the top bar | Floating cards covered the windows, above all on iPad |
+| Optional live mode asks the real Claude to choose among moves that the planner already considers valid | Real improvisation, without anything new entering the simulation |
 
 ## 12. Build checklist
-- [ ] Kernel: VFS+ACL, registry, processes, services, tasks, users, network, event log, clock, RNG
-- [ ] Defender action API + job queue + scoring + timeline
-- [ ] Shell: boot, lock, PIN, desktop, taskbar, Start, search, windows+snap, quick settings, notifications, touch
-- [ ] Explorer, Notepad, Mail, Browser, Settings, touch keyboard
-- [ ] Terminal: PowerShell + cmd commands
-- [ ] Task Manager, Windows Security, Firewall, Event Viewer, Regedit, Services, Task Scheduler
-- [ ] XDR console: alerts, network map, hunt, response jobs, honeypots
-- [ ] Attacker: 50+ techniques, planner, adaptation, taunts, live mode
-- [ ] Ambient benign activity and false positives
-- [ ] 12 levels, tutorial coach, field guide, endless
-- [ ] Endings, score, debrief + replay
-- [ ] Audio
-- [ ] iPad: touch targets, long-press, safe areas, on-screen keyboard
-- [ ] Tests: core, commands, inertness of attacker strings, technique IDs vs STIX, e2e play-through
-- [ ] Bot matches: hundreds per tuning round, difficulty curve
-- [ ] Independent review, then 3 critique-and-polish passes
-- [ ] Publish, instructions, technique list
+- [x] Kernel: VFS+ACL, registry, processes, services, tasks, users, network, event log, clock, RNG
+- [x] Defender action API + job queue + scoring + timeline
+- [x] Shell: boot, lock, PIN, desktop, taskbar, Start, search, windows+snap, quick settings, notifications, touch
+- [x] Explorer, Notepad, Mail, Browser, Settings, touch keyboard
+- [x] Terminal: PowerShell + cmd commands
+- [x] Task Manager, Windows Security, Firewall, Event Viewer, Regedit, Services, Task Scheduler
+- [x] XDR console: alerts, network map, hunt, response jobs, honeypots
+- [x] Attacker: 50+ techniques, planner, adaptation, taunts, live mode
+- [x] Ambient benign activity and false positives
+- [x] 12 levels, tutorial coach, field guide, endless
+- [x] Endings, score, debrief + replay
+- [x] Audio
+- [x] iPad: touch targets, long-press, safe areas, on-screen keyboard
+- [x] Tests: core, commands, inertness of attacker strings, technique IDs vs STIX, e2e play-through
+- [x] Bot matches: hundreds per tuning round, difficulty curve
+- [x] Independent review, then 3 critique-and-polish passes
+- [x] Publish, instructions, technique list
+
+### What was not checked
+
+- A physical iPad or Safari. Touch was tested in Chromium at iPad and phone sizes.
+- Audio by ear. Levels were measured: calm to critical is about twice as loud, and no effect clips.
+- Live mode against the real Claude and the hosted save from a signed-in browser. Both were tested against stand-ins.
+
+### Final balance run
+
+Win rate of the bots over 40 matches per cell. "None" never reacts. The number is the bot's skill.
+
+| Shift | None | 0.25 | 0.50 | 0.75 | 0.95 |
+|---|---|---|---|---|---|
+| 1 | 0% | 98% | 100% | 100% | 100% |
+| 2 | 0% | 65% | 98% | 100% | 100% |
+| 3 | 0% | 65% | 88% | 98% | 100% |
+| 4 | 0% | 40% | 73% | 100% | 100% |
+| 5 | 0% | 73% | 95% | 100% | 100% |
+| 6 | 0% | 43% | 70% | 100% | 100% |
+| 7 | 0% | 75% | 88% | 95% | 100% |
+| 8 | 0% | 57% | 93% | 100% | 100% |
+| 9 | 0% | 3% | 35% | 93% | 100% |
+| 10 | 0% | 18% | 60% | 95% | 100% |
+| 11 | 0% | 15% | 33% | 83% | 98% |
+| 12 | 0% | 0% | 13% | 78% | 98% |
