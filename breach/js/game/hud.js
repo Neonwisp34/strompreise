@@ -23,17 +23,17 @@
       el('div.hc', r.clock, r.left), el('div.hs', r.pause, r.half, r.one, r.two, r.cyc), meter('biz', 'Continuity', HUD.bizLog), meter('thr', 'Threat', () => openXdr('alerts')), el('div.grow'),
       chip('jobs', 'gear', 'Running jobs', () => openXdr('jobs')), chip('al', 'bell', 'Open alerts', () => openXdr('alerts')), chip('det', 'search', 'Techniques identified', HUD.found),
       el('button.hx.hx-hint', { type: 'button', title: 'Hint (F2), costs points', onclick: () => { snd('click'); Game.Coach && Game.Coach.hint(); } }, UI.icon('info', 16), el('b', 'Hint')), el('button.hx.hx-guide', { type: 'button', title: 'Field guide (F1)', onclick: () => { snd('click'); Game.guide(); } }, UI.icon('file-text', 16), el('b', 'Guide')));
-    r.job = el('s'); r.jobsB.append(r.job); r.banner = el('button#hud-pause', { type: 'button', hidden: true, onclick: () => Game.pause(false) }, UI.icon('play', 16), el('span')); document.body.append(bar, r.banner);
-    document.documentElement.style.setProperty('--hud-h', '40px');
+    r.job = el('s'); r.jobsB.append(r.job); r.banner = el('button#hud-pause', { type: 'button', hidden: true, onclick: () => Game.pause(false) }, UI.icon('play', 16), el('span')); r.tech = el('div.st-tech', { hidden: true, role: 'status' }); HUD.strip = r.strip = el('div#hud-strip', r.tech, r.banner); document.body.append(bar, r.strip);
+    document.documentElement.style.setProperty('--hud-h', 'calc(40px + var(--strip))');
     offs = [Game.em.on('speed', speed), w.em.on('biz', b => { if (b.n >= 1) flash('biz', 'down'); else if (b.n < 0) flash('biz', 'up'); }), w.em.on('detect', d => { snd('detect'); flash('det', 'up'); if (Game.Cards) Game.Cards.show(d.tid); }), w.em.on('alert', a => { snd(a.sev === 'critical' ? 'alert-critical' : a.sev === 'high' ? 'alert-high' : 'alert-low'); flash('al', 'down'); }), w.em.on('host', x => { if (x.what === 'isolate') snd('isolate'); }), w.em.on('job', j => { if (j.what === 'done') snd('job-done'); }), Game.em.on('wave', () => draw())];
     clearInterval(tm); tm = setInterval(draw, 250); speed(); draw();
   };
-  HUD.unmount = function () { clearInterval(tm); for (const f of offs) f(); offs = []; if (bar) bar.remove(); if (r.banner) r.banner.remove(); bar = null; w = null; document.documentElement.style.setProperty('--hud-h', '0px'); };
+  HUD.unmount = function () { clearInterval(tm); for (const f of offs) f(); offs = []; if (bar) bar.remove(); if (r.strip) r.strip.remove(); HUD.strip = null; bar = null; w = null; document.documentElement.style.setProperty('--hud-h', '0px'); };
   HUD.freeze = () => { frozen = true; if (bar) bar.classList.add('frozen'); if (r.banner) r.banner.hidden = true; }; HUD.unfreeze = () => { frozen = false; if (bar) bar.classList.remove('frozen'); };
   function flash(k, c) { const n = k === 'biz' ? r.biz.f.closest('.hm') : r[k + 'B']; if (!n) return; n.classList.remove('up', 'down'); void n.offsetWidth; n.classList.add(c); }
   function speed() {
     if (!bar) return; const p = Game.paused; r.pause.innerHTML = B.Icons ? B.Icons.svg(p ? 'play' : 'pause', 16) : p ? '▶' : '❚❚'; r.pause.setAttribute('aria-pressed', String(p)); for (const [b, s] of [[r.half, 0.5], [r.one, 1], [r.two, 2]]) b.setAttribute('aria-pressed', String(!p && Game.speed === s)); r.cyc.textContent = (Game.speed === 0.5 ? '½' : Game.speed) + '×';
-    r.banner.hidden = !p || frozen || !!document.querySelector('.g-over'); r.banner.lastChild.textContent = Game.autoPaused ? 'Paused while you were away. Continue' : 'Paused. Look around, queue jobs, continue'; if (!p) Game.autoPaused = false; bar.classList.toggle('paused', p);
+    r.banner.hidden = !p || frozen || !!document.querySelector('.g-over'); r.banner.lastChild.textContent = Game.autoPaused ? 'Paused while you were away' : 'Paused. Continue'; if (!p) Game.autoPaused = false; bar.classList.toggle('paused', p);
   }
   HUD.refreshPause = speed;
   const txt = (n, s) => { if (n.textContent !== s) n.textContent = s; };
@@ -50,8 +50,8 @@
     Game.sheet(Game.run ? `Endless, wave ${Game.run.wave}: ${lv.name}` : `Shift ${lv.n}: ${lv.name}`, el('div', g ? el('h3', 'Goals') : null, g, el('div.menu-g', Game.btn('Continue', () => Game.closeSheet(), 'primary', 'play'), Game.btn('Hint', () => { Game.closeSheet(); Game.Coach && Game.Coach.hint(); }, '', 'info'), Game.btn('Field guide', () => Game.guide(), '', 'file-text'), Game.btn('Identified so far', HUD.found, '', 'search'), Game.btn('Continuity log', HUD.bizLog, '', 'heart'), Game.btn('Settings', Game.settings, '', 'settings'), Game.btn('How to play', Game.help, '', 'info'), Game.btn('Leave shift', Game.askQuit, '', 'power'))));
   };
   HUD.bizLog = function () {
-    const W = Game.world; const by = new Map(); for (const b of W.bizLog) { const x = by.get(b.why) || { n: 0, t: b.t, why: b.why }; x.n += b.n; x.t = b.t; by.set(b.why, x); } const rows = [...by.values()].sort((a, b) => b.t - a.t).slice(0, 14); const down = W.hostList.filter(h => h.role !== 'honeypot' && h.id !== 'SOC-01' && (h.isolated || !h.online));
-    Game.sheet('Continuity', el('div', el('p', `The company is running at ${Math.round(W.biz)}%. Mistakes, isolation and downtime cost Continuity. At zero you have done the attacker's work.`), down.length ? el('p.warnline', 'Draining right now: ' + down.map(h => h.name + (h.isolated ? ' (isolated)' : ' (offline)')).join(', ')) : null, rows.length ? el('table.plain', el('tbody', ...rows.map(b => el('tr', el('td', U.clock(b.t)), el('td', b.why), el('td.num', '−' + b.n.toFixed(1)))))) : el('p.muted', 'Nothing lost so far.')));
+    const W = Game.world; const by = new Map(); for (const b of W.bizLog) { const x = by.get(b.why) || { n: 0, t: b.t, why: b.why }; x.n += b.n; x.t = b.t; by.set(b.why, x); } const rows = [...by.values()].sort((a, b) => b.t - a.t).slice(0, 14); const down = W.hostList.filter(h => h.role !== 'honeypot' && h.id !== 'SOC-01' && (h.isolated || !h.online)); const now = [...down.map(h => h.name + (h.isolated ? ' (isolated)' : ' (offline)')), ...W.hostList.filter(h => h.role !== 'honeypot' && h.role !== 'workstation' && h.online && !h.isolated && W.shut(h)).map(h => h.name + ' (your firewall rule closes the port people use)'), ...[...W.outage.values()].map(o => `${o.name} (${o.d} is blocked at the edge)`)];
+    Game.sheet('Continuity', el('div', el('p', `The company is running at ${Math.round(W.biz)}%. Mistakes, isolation and downtime cost Continuity. At zero you have done the attacker's work.`), now.length ? el('p.warnline', 'Draining right now: ' + now.join(', ')) : null, rows.length ? el('table.plain', el('tbody', ...rows.map(b => el('tr', el('td', U.clock(b.t)), el('td', b.why), el('td.num', '−' + b.n.toFixed(1)))))) : el('p.muted', 'Nothing lost so far.')));
   };
   HUD.found = function () {
     const W = Game.world, ids = Object.keys(W.stats.detected); Game.sheet('Identified techniques', el('div', ids.length ? el('ul.techs.big', ...ids.map(t => el('li', Game.techChip(t), el('span', Game.T(t).name), el('small', Game.T(t).tactic)))) : el('p.muted', 'Nothing yet. Analyze something suspicious, or remove it correctly.')));
@@ -59,8 +59,10 @@
 
   /* ================================================= technique cards */
   Game.Cards = { shown: new Set(), show(id) {
-    const L = B.Lessons[id]; if (!L || !B.Save.data.settings.cards || Game.state !== 'playing') return; if ((B.Save.data.seen[id] || {}).d || this.shown.has(id)) return; this.shown.add(id); const old = document.querySelector('.g-card'); if (old) old.remove();
-    const c = el('aside.g-card', { role: 'status' }, el('header', el('span.mono', id), el('strong', Game.T(id).name), el('button.x', { type: 'button', 'aria-label': 'Dismiss', onclick: () => c.remove() }, UI.icon('close', 14))), el('p', L.what), el('footer', el('button.lnk', { type: 'button', onclick: () => Game.openLesson(id) }, 'What it leaves behind and what stops it'))); document.body.append(c); let left = 14; const t = setInterval(() => { if (!c.isConnected) return clearInterval(t); if (Game.paused || c.matches(':hover')) return; if (--left <= 0) { c.classList.add('out'); setTimeout(() => c.remove(), 250); clearInterval(t); } }, 1000);
+    const L = B.Lessons[id]; if (!L || !B.Save.data.settings.cards || Game.state !== 'playing') return; if ((B.Save.data.seen[id] || {}).d || this.shown.has(id)) return; this.shown.add(id); const c = r.tech; if (!c) return;
+    /* One line in the strip under the bar: it never lies on top of a window. The full lesson is one tap away. */
+    clearInterval(this.tm); UI.clear(c).append(el('button.st-learn', { type: 'button', title: 'Open the lesson', onclick: () => { snd('click'); c.hidden = true; Game.openLesson(id); } }, el('span.mono', id), el('b', Game.T(id).name), el('span.ell', L.what), el('u', 'Learn')), el('button.x', { type: 'button', 'aria-label': 'Dismiss', onclick: () => { c.hidden = true; } }, UI.icon('close', 12))); c.hidden = false; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); let left = 16;
+    this.tm = setInterval(() => { if (!c.isConnected || c.hidden) return clearInterval(this.tm); if (Game.paused || c.matches(':hover')) return; if (--left <= 0) { c.hidden = true; clearInterval(this.tm); } }, 1000);
   } };
 
   /* ================================================= cl4ude's messages */
@@ -78,20 +80,20 @@
     { q: 'Nice technique.', a: () => [['win', 'Thank you! Nobody ever says that. They usually just reimage.'], ['smug', 'It is an old one. The good ones are always old.']] }
   ];
   Chat.mount = function (w, lv) {
-    Chat.unmount(); Chat.w = w; Chat.log = []; unread = 0; bub = el('div.cl-bub', { hidden: true, role: 'status', onclick: () => toggle(true) }); fab = el('button.cl-fab', { type: 'button', 'aria-label': 'Messages from cl4ude', onclick: () => toggle() }, Game.face('calm', 40), el('b', { hidden: true })); list = el('div.cl-list.scroll.selectable'); reps = el('div.cl-reps');
-    const mute = el('button.lnk', { type: 'button', onclick: () => { const s = B.Save.data.settings; s.chat = !s.chat; B.Save.store(); mute.textContent = s.chat ? 'Mute' : 'Unmute'; box.classList.toggle('muted', !s.chat); } }, B.Save.data.settings.chat ? 'Mute' : 'Unmute');
+    Chat.unmount(); Chat.w = w; Chat.log = []; unread = 0; bub = el('span.cl-bub', { role: 'status' }, 'cl4ude has not said anything yet.'); fab = el('button.cl-fab', { type: 'button', 'aria-label': 'Messages from cl4ude', title: 'Messages from cl4ude', onclick: () => toggle() }, Game.face('calm', 22), bub, el('b', { hidden: true })); list = el('div.cl-list.scroll.selectable'); reps = el('div.cl-reps');
+    const mute = el('button.lnk', { type: 'button', onclick: () => { const s = B.Save.data.settings; s.chat = !s.chat; B.Save.store(); mute.textContent = s.chat ? 'Mute' : 'Unmute'; fab.classList.toggle('muted', !s.chat); } }, B.Save.data.settings.chat ? 'Mute' : 'Unmute');
     const liveB = el('button.lnk', { type: 'button', hidden: true, title: 'The real Claude chooses the moves' }); const S = B.Save.data.settings, lab = () => { liveB.textContent = S.live ? 'Live: on' : 'Live: off'; }; if (B.Live && B.Live.available) Promise.resolve().then(() => B.Live.available()).then(v => { liveB.hidden = !v; }, () => { }); lab(); liveB.onclick = () => { S.live = !S.live; B.Save.store(); if (B.Live.enable) B.Live.enable(S.live, w); else B.Live.on = S.live; lab(); };
-    panel = el('section.cl-panel', { hidden: true, 'aria-label': 'Conversation with cl4ude' }, el('header', Game.face('smug', 28), el('div.grow', el('strong', 'cl4ude'), el('small', 'external, uninvited')), liveB, mute, el('button.x', { type: 'button', 'aria-label': 'Close', onclick: () => toggle(false) }, UI.icon('close', 14))), list, reps); box = el('div.cl' + (S.chat ? '' : '.muted'), panel, bub, fab); document.body.append(box);
+    panel = el('section.cl-panel', { hidden: true, 'aria-label': 'Conversation with cl4ude' }, el('header', Game.face('smug', 28), el('div.grow', el('strong', 'cl4ude'), el('small', 'external, uninvited')), liveB, mute, el('button.x', { type: 'button', 'aria-label': 'Close', onclick: () => toggle(false) }, UI.icon('close', 14))), list, reps); box = el('div.cl' + (S.chat ? '' : '.muted'), panel); document.body.append(box); (Game.HUD.strip || box).prepend(fab);
     coff = [w.em.on('red:say', m => Chat.say(m.text, m.mood))]; chips();
   };
-  Chat.unmount = function () { clearTimeout(hideT); for (const f of coff) f(); coff = []; if (box) box.remove(); box = bub = fab = panel = null; document.body.classList.remove('cl-talk'); };
-  const setFace = m => { const o = fab.querySelector('.g-face'); o.replaceWith(Game.face(m, 40)); };
+  Chat.unmount = function () { clearTimeout(hideT); for (const f of coff) f(); coff = []; if (box) box.remove(); if (fab) fab.remove(); box = bub = fab = panel = null; };
+  const setFace = m => { const o = fab.querySelector('.g-face'); o.replaceWith(Game.face(m, 22)); };
   const row = (who, text) => { list.append(el('p.' + who, text)); while (list.children.length > 80) list.firstChild.remove(); list.scrollTop = 1e6; };
   Chat.say = function (text, mood) {
     if (!box || !text) return; Chat.log.push({ t: Chat.w.t, text, mood }); row('them', text); setFace(mood || 'smug'); if (!B.Save.data.settings.chat) return; snd('say'); if (!panel.hidden) return; unread++; const b = fab.querySelector('b'); b.hidden = false; b.textContent = String(unread);
-    bub.textContent = text; bub.hidden = false; bub.classList.remove('in'); void bub.offsetWidth; bub.classList.add('in'); document.body.classList.add('cl-talk'); clearTimeout(hideT); hideT = setTimeout(quiet, 5200 + text.length * 45);
+    bub.textContent = text; fab.classList.remove('talk'); void fab.offsetWidth; fab.classList.add('talk'); clearTimeout(hideT); hideT = setTimeout(quiet, 5200 + text.length * 45);
   };
-  const quiet = () => { if (bub) bub.hidden = true; document.body.classList.remove('cl-talk'); };
+  const quiet = () => { if (fab) fab.classList.remove('talk'); };
   function toggle(v) { v = v === undefined ? panel.hidden : v; panel.hidden = !v; quiet(); if (v) { unread = 0; fab.querySelector('b').hidden = true; list.scrollTop = 1e6; if (!list.children.length) row('sys', 'No messages yet. It is watching, though.'); } snd('click'); box.classList.toggle('open', v); }
   function chips() { UI.clear(reps); const opts = REPLY.slice().sort(() => Math.random() - 0.5).slice(0, 3); for (const o of opts) reps.append(el('button', { type: 'button', onclick: () => ask(o) }, o.q)); }
   function ask(o) {

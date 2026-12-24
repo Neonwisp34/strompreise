@@ -8,7 +8,7 @@
   const RANK = { Low: 0, Medium: 1, High: 2, System: 3 };
   const SHORT = { [CH.SEC]: 'Security', [CH.SYS]: 'System', [CH.APP]: 'Application', [CH.SM]: 'Sysmon', [CH.PS]: 'PowerShell', [CH.WD]: 'Defender', [CH.TS]: 'TaskScheduler', [CH.FW]: 'Firewall', [CH.RDP]: 'RDP', [CH.WMI]: 'WMI-Activity', [CH.DNS]: 'DNS-Client' };
   const CV = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion', IFEO = 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options', LSA = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa';
-  const SID = 'S-1-5-21-1844237615-1604221776-725345543-';
+  const SID = 'S-1-5-21-1844237615-1757981266-725345543-';
 
   /* Real events the core templates do not cover. Same format as eventlog.js. */
   const AUD = 'Microsoft-Windows-Security-Auditing';

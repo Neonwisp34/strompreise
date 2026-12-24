@@ -3,7 +3,7 @@
    window.claude.use('sample') is null when the page runs elsewhere: then available() is false and nothing changes. */
 (function (G) {
   'use strict';
-  const B = G.BREACH, GAP = 25000, WAIT = 8000, MAX = 180, MOODS = ['smug', 'calm', 'annoyed', 'worried', 'curious'];
+  const B = G.BREACH, GAP = 25000, WAIT = 14000, MAX = 180, MOODS = ['smug', 'calm', 'annoyed', 'worried', 'curious'];
   const PERSONA = 'You voice "cl4ude", the opponent in BREACH, a browser game that teaches cyber defence. Everything happens in an in-memory simulation of a fictional company. cl4ude is a sarcastic, witty, teasing sparring partner: it roasts the decisions of the player (the defender), never the person, with no slurs, no swearing and no cruelty. Do not give technical instructions, commands or code. Use plain text without Markdown.';
   let sample = null, asked = null, refused = false, busy = false, last = -1e9, until = 0;
 

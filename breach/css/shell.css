@@ -170,3 +170,5 @@ html[data-reduce-motion="1"] .boot-s i{animation:none!important;opacity:1;transf
 @media (max-width:480px){.tb-peek{display:none}.tray-q{gap:6px;padding:0 5px}.tray-q .ico:last-child,.tray-kb+.tray-q .tray-vol{display:none}.tray-clock{padding:0 5px}.tb-b{margin:0 1px}}
 .ov{bottom:calc(var(--tb) + var(--sab))}.win-body.w-thin .ex-r>div:nth-child(3):nth-last-child(1){visibility:hidden}
 .win-tb *{touch-action:none}
+
+.runbox{position:absolute;left:calc(12px + var(--sal));bottom:max(calc(var(--tb) + var(--sab) + 12px),calc(var(--osk-h) + 8px));z-index:250;width:min(412px,calc(100vw - 24px));background:var(--layer);border:1px solid var(--fly-st);border-radius:8px;box-shadow:0 24px 56px rgba(0,0,0,.34);overflow:hidden;font-size:13px;animation:pop .16s var(--ease)}.runbox header{display:flex;align-items:center;gap:8px;padding:8px 8px 4px 12px}.runbox-b{display:flex;flex-direction:column;gap:16px;padding:14px 18px 20px}.runbox p{margin:0;line-height:1.4}.runbox .input{flex:1;min-width:0}.runbox footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px;background:var(--bg);border-top:1px solid var(--stroke)}.runbox footer .btn{min-width:88px}

@@ -128,7 +128,7 @@ IDs retired by MITRE since v19 are shown under their current number with the old
 | ID | Technique | What it does in the game | Evidence to look for | Introduced |
 |---|---|---|---|---|
 | T1008 | Fallback Channels | A second and third way to call home, in case you block the first. | The same process with a new destination shortly after your block. A new domain with the same rhythm as the old one | Shift 2 |
-| T1071.001 | Application Layer Protocol: Web Protocols | The implant phones home over ordinary web traffic, because web traffic is always allowed. | Sysmon 3 and 22: the same process, the same destination, over and over. XDR connections: a steady interval with small jitter | Shift 1 |
+| T1071.001 | Application Layer Protocol: Web Protocols | The implant phones home over ordinary web traffic, because web traffic is always allowed. | Sysmon 3 and 22: the same process, the same destination, over and over. XDR > Network: a steady interval with small jitter | Shift 1 |
 | T1071.004 | Application Layer Protocol: DNS | Hiding commands and stolen data inside DNS lookups. | Sysmon 22: many lookups with long, random-looking names under a single domain. A program making DNS queries it has no reason to make | Shift 9 |
 | T1105 | Ingress Tool Transfer | Downloading more tools once the first foothold works. | Sysmon 11: a program written by a shell or an Office process. Sysmon 1: certutil.exe or bitsadmin.exe with a web address | Later shifts, endless |
 | T1219 | Remote Access Tools | Installing ordinary remote support software and using it as a back door. | A new service or program from a remote support vendor that your IT does not use. System 7045 with that product name | Shift 10 |
@@ -138,7 +138,7 @@ IDs retired by MITRE since v19 are shown under their current number with the old
 
 | ID | Technique | What it does in the game | Evidence to look for | Introduced |
 |---|---|---|---|---|
-| T1041 | Exfiltration Over C2 Channel | Sending the stolen data out through the connection the implant already has. | XDR connections: bytes out rising on a known beacon. Task Manager: network activity from a program that is normally idle | Later shifts, endless |
+| T1041 | Exfiltration Over C2 Channel | Sending the stolen data out through the connection the implant already has. | XDR > Network: bytes out rising on a known beacon. Task Manager: network activity from a program that is normally idle | Later shifts, endless |
 | T1048.003 | Exfiltration Over Alternative Protocol: Exfiltration Over Unencrypted Non-C2 Protocol | Sending data out by a plain, unencrypted side route such as FTP, plain web or DNS. | Sysmon 3: outgoing port 21 or 80 from a server that never does that. Sysmon 22: thousands of lookups under one domain | Shift 9 |
 | T1567.002 | Exfiltration Over Web Service: Exfiltration to Cloud Storage | Uploading the loot to a normal cloud storage service. | A large upload to a cloud service from a server. Sysmon 1: a synchronisation tool such as rclone.exe, often renamed | Shift 9 |
 

@@ -20,7 +20,7 @@
   add('T1190', 'Breaking in through software you deliberately put on the internet. No user has to click anything.',
     'A bug in a web application or appliance lets a crafted request do more than the developer intended. The attacker\'s code then runs as the web server\'s own account.',
     ['Sysmon 1: the IIS worker w3wp.exe starting cmd.exe or powershell.exe. A web server has no reason to open a shell', 'Sysmon 11: new script files in the web root or the uploads folder', 'The web log C:\\inetpub\\logs\\LogFiles: odd requests just before that'],
-    ['Patch internet-facing systems first, and quickly', 'Keep the web server in its own network segment with a low-privilege account', 'In game: XDR > Response, install the missing update on WEB-01. After that the exploit is off the menu.'],
+    ['Patch internet-facing systems first, and quickly', 'Keep the web server in its own network segment with a low-privilege account', 'In game: XDR > Hosts, open WEB-01 and install the missing update. After that the exploit is off the menu.'],
     'Equifax, 2017: an Apache Struts flaw with a patch already available for two months exposed data on about 147 million people.');
   add('T1133', 'Walking in through the VPN, remote desktop gateway or other door you built for staff.',
     'Remote access services are meant to accept strangers\' connections as long as the password fits. With a valid password and no second factor, the intruder looks like a colleague working from home.',
@@ -94,7 +94,7 @@
   add('T1543.003', 'Installing the implant as a Windows service, or pointing an existing service at it.',
     'Services start at boot, run as SYSTEM and restart when they crash. It needs admin rights, so seeing one means the attacker already has them.',
     ['System 7045: a service was installed. On a server this should be rare and boring', 'Services: no description, no publisher, binary outside Program Files or System32', 'Sysmon 13: a changed ImagePath under ...\\Services\\'],
-    ['Allow-listing for service binaries', 'Alert on every 7045 outside a change window', 'In game: delete the service, which also stops it, then quarantine the file it pointed to.'],
+    ['Allow-listing for service binaries', 'Alert on every 7045 outside a change window', 'In game: stop the service, delete it, then quarantine the file it pointed to. Deleting alone only marks a running service.'],
     'Conficker ran as a service with a made-up name inside a shared svchost.exe process.');
   add('T1546.003', 'A WMI event subscription: "when this happens, run that". Invisible in Task Scheduler, Services and the Run keys.',
     'It has three parts: a filter (the trigger), a consumer (the command) and a binding that joins them. All of it lives in the WMI repository, not in any place people normally look.',
@@ -119,7 +119,7 @@
   add('T1505.003', 'A small script left on a web server that runs commands for whoever knows its address.',
     'It looks like one more page among hundreds. Requests to it are ordinary web traffic on the port that must stay open, so the firewall helps the attacker rather than you.',
     ['Sysmon 11: a new .aspx or .ashx in the web root, written by w3wp.exe itself', 'Sysmon 1: w3wp.exe starting cmd.exe', 'The web log: one page that receives POST requests from a single address'],
-    ['Read-only web roots: deployment writes, the application does not', 'File integrity monitoring on the site', 'In game: quarantine the script and install the patch. The shell without the patch comes back; the patch without the shell removes nothing.'],
+    ['Read-only web roots: deployment writes, the application does not', 'File integrity monitoring on the site', 'In game: quarantine the script and install the patch. Remove only the shell and they upload a new one. Install only the patch and the shell that is already there keeps working.'],
     'In early 2021 attackers left web shells on tens of thousands of Exchange servers through the ProxyLogon flaws.');
   add('T1098', 'Changing an existing account so that it keeps working for the attacker: extra groups, extra keys, extra rights.',
     'Adding a harmless user to a powerful group is quieter than creating a new one. Everyone recognises the name, nobody checks the membership.',
@@ -135,7 +135,7 @@
   add('T1068', 'Using a bug in Windows or a driver to jump from ordinary user to SYSTEM.',
     'The kernel and system services run with the highest rights. A flaw in how they handle a request from below lets the caller borrow those rights.',
     ['Sysmon 1: a SYSTEM process with a parent that runs as a normal user', 'Sysmon 6: an odd driver loaded', 'System log: unexplained crashes shortly before'],
-    ['Patching. Truly, just patching', 'Microsoft\'s vulnerable driver blocklist', 'In game: XDR > Response shows which host lacks the update. Install it and this route closes for good.'],
+    ['Patching. Truly, just patching', 'Microsoft\'s vulnerable driver blocklist', 'In game: XDR > Hosts shows which host lacks the update. Install it and this route closes for good.'],
     'Stuxnet carried several unknown Windows flaws, two of them for gaining higher privileges.');
   add('T1134.001', 'Stealing the identity badge of another process and wearing it.',
     'Every Windows process carries an access token that says who it is. With the right privilege, one process can duplicate a token from another and act as that user, no password involved.',
@@ -152,7 +152,7 @@
   add('T1055.012', 'Starting a legitimate program frozen, replacing its contents and letting it run. Right name, right path, wrong brain.',
     'The process list, the file on disk and the signature are all genuine. Only the memory differs from the file, which is a question few people ask.',
     ['Sysmon 25: process tampering, image is replaced', 'svchost.exe with a parent other than services.exe', 'A Windows program talking to the internet that never does'],
-    ['Memory scanning by endpoint protection', 'Rules on parent and child relationships', 'In game: Task Manager, check the parent, then analyze. The parent cannot be faked as easily as the name.'],
+    ['Memory scanning by endpoint protection', 'Rules on parent and child relationships', 'In game: Task Manager, check the parent, then analyze. The parent is a strong clue, although it can be spoofed (T1134.004).'],
     'TrickBot hollowed out svchost.exe to hide its modules.');
   add('T1036.005', 'Naming malware after something you trust, or putting it in a folder you skip.',
     'People read names, not paths. svchost.exe in AppData is not svchost.exe, but at two in the afternoon with forty alerts open it looks fine.',
@@ -332,7 +332,7 @@
   add('T1210', 'Breaking into another machine inside the network through a flaw in one of its services. No password needed at all.',
     'A crafted request to file sharing or another network service makes the target run the attacker\'s code with the service\'s rights. Internal machines are often patched later than the ones facing the internet, because "nobody can reach them".',
     ['A SYSTEM process on the target that appears without any matching sign-in (no Security 4624)', 'System 7034: a network service crashed and restarted', 'Sysmon 3 on the source: connections to port 445 on several hosts'],
-    ['Patch internal servers as seriously as external ones', 'Block port 445 between machines that do not need it', 'In game: XDR > Response, install the missing update on the target and isolate the source.'],
+    ['Patch internal servers as seriously as external ones', 'Block port 445 between machines that do not need it', 'In game: XDR > Hosts, open the target, install the missing update, then isolate the source.'],
     'WannaCry, May 2017: the EternalBlue flaw in Windows file sharing had been patched two months earlier.');
   add('T1570', 'Copying tools from one machine inside the network to the next.',
     'Fetching everything from the internet again would be noticed at the border. Internal copies over file shares are not.',
@@ -343,7 +343,7 @@
   /* ------------------------------------------------ Command and control */
   add('T1071.001', 'The implant phones home over ordinary web traffic, because web traffic is always allowed.',
     'It asks a server for instructions at regular intervals, waits, and asks again. Each request looks harmless. The regularity does not: people are not that punctual.',
-    ['Sysmon 3 and 22: the same process, the same destination, over and over', 'XDR connections: a steady interval with small jitter', 'A domain registered last week that no colleague has visited'],
+    ['Sysmon 3 and 22: the same process, the same destination, over and over', 'XDR > Network: a steady interval with small jitter', 'A domain registered last week that no colleague has visited'],
     ['Egress filtering with a proxy, blocking new domains', 'Beacon detection by interval', 'In game: block the domain and the address, then remove the process. Blocking alone makes it look for another way.'],
     'The SolarWinds backdoor disguised its web traffic as the product\'s own improvement programme.');
   add('T1071.004', 'Hiding commands and stolen data inside DNS lookups.',
@@ -400,7 +400,7 @@
   /* ------------------------------------------------ Exfiltration */
   add('T1041', 'Sending the stolen data out through the connection the implant already has.',
     'No new destination, no new protocol. The only change is the volume: a connection that sent a few hundred bytes at a time suddenly sends megabytes.',
-    ['XDR connections: bytes out rising on a known beacon', 'Task Manager: network activity from a program that is normally idle', 'Sysmon 3: the usual destination, for an unusually long time'],
+    ['XDR > Network: bytes out rising on a known beacon', 'Task Manager: network activity from a program that is normally idle', 'Sysmon 3: the usual destination, for an unusually long time'],
     ['Limits and alerts on outgoing volume', 'Cutting the C2 channel early, which cuts this too', 'In game: block the destination now, or isolate the host. Investigate afterwards.']);
   add('T1048.003', 'Sending data out by a plain, unencrypted side route such as FTP, plain web or DNS.',
     'A separate channel keeps the main one unobtrusive. Being unencrypted, it can be read by anyone looking, which presumes that someone is looking.',

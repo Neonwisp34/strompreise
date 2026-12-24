@@ -65,7 +65,7 @@
     smDns: [SM, 22, SMP, 'Information', 'Dns query (rule: DnsQuery)', 'Dns query:', ['UtcTime', 'ProcessId', 'QueryName', 'QueryStatus', 'QueryResults', 'Image']],
     smDel: [SM, 23, SMP, 'Information', 'File Delete archived (rule: FileDelete)', 'File Delete archived:', ['UtcTime', 'ProcessId', 'User', 'Image', 'TargetFilename', 'Hashes']],
     smTamper: [SM, 25, SMP, 'Information', 'Process Tampering (rule: ProcessTampering)', 'Process Tampering:', ['UtcTime', 'ProcessId', 'Image', 'Type']],
-    psBlock: [PS, 4104, 'Microsoft-Windows-PowerShell', 'Warning', 'Execute a Remote Command', 'Creating Scriptblock text (1 of 1):', ['=ScriptBlockText', 'ScriptBlock ID=ScriptBlockId', 'Path=Path']],
+    psBlock: [PS, 4104, 'Microsoft-Windows-PowerShell', 'Verbose', 'Execute a Remote Command', 'Creating Scriptblock text (1 of 1):', ['=ScriptBlockText', 'ScriptBlock ID=ScriptBlockId', 'Path=Path']],
     psStart: [PS, 40961, 'Microsoft-Windows-PowerShell', 'Information', 'PowerShell Console Startup', 'PowerShell console is starting up', []],
     avDetect: [WD, 1116, DEFP, 'Warning', 'None', 'Microsoft Defender Antivirus has detected malware or other potentially unwanted software.', ['Name=ThreatName', 'ID=ThreatID', 'Severity=SeverityName', 'Category=CategoryName', 'Path=Path', 'Detection Source=SourceName', 'User=User', 'Process Name=ProcessName']],
     avAction: [WD, 1117, DEFP, 'Information', 'None', 'Microsoft Defender Antivirus has taken action to protect this machine from malware or other potentially unwanted software.', ['Name=ThreatName', 'Severity=SeverityName', 'Path=Path', 'Action=ActionName']],
