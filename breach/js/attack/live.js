@@ -11,11 +11,11 @@
   const plain = s => String(s === undefined || s === null ? '' : s).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, MAX);
 
   /** One request at a time, with a deadline. Resolves to the parsed JSON or null; never throws. */
-  async function ask(prompt) {
+  async function ask(prompt, wait) {
     if (!Live.on || busy || performance.now() < until) return null; busy = true; last = performance.now(); const ctl = new AbortController(); let timer;
     try {
       const s = await get(); if (!s) { Live.on = false; return null; }
-      const late = new Promise(res => { timer = setTimeout(() => { ctl.abort(); res(null); }, WAIT); });
+      const late = new Promise(res => { timer = setTimeout(() => { ctl.abort(); res(null); }, wait || WAIT); });
       const job = Promise.resolve(s.json(prompt, { signal: ctl.signal, cache: false })).catch(fail); return await Promise.race([job, late]);
     } catch (e) { return fail(e); } finally { clearTimeout(timer); busy = false; }
   }
@@ -28,6 +28,9 @@
     /** enable() or enable(true) switches it on, enable(false) off. */
     enable(v) { Live.on = v !== false; refused = false; if (Live.on) get().then(s => { if (!s) Live.on = false; }); return Live.on; },
     disable() { Live.on = false; },
+    refused: () => refused,
+    /** Called from the click that switches live mode on, so that the permission prompt appears here and not during a shift. */
+    async hello() { await get(); const r = await ask(`${PERSONA}\n\nThe player has just switched on live mode on the title screen: from now on you, the real Claude, choose cl4ude's moves. Write one short opening line (at most 120 characters) that says so and teases them. Answer with JSON only: {"text": "<line>"}`, 90000); last = -1e9; return r && typeof r.text === 'string' ? plain(r.text) : null; },
 
     /** Called by the planner. moves: [{id, name, where}]. Resolves to {pick} or null; the attacker does not wait for it. */
     async advise(brief, moves, attacker) {
