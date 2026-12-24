@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monkey Speedsolve</title>
+<meta name="claude:search" content="A cinematic 3D animation of a stylized cartoon monkey speedsolving a Rubik's cube in under 10 seconds. Features a fully animated 3x3 Rubik's cube with realistic layer rotations, a charming monkey character with animated arms and expressive eyes, dramatic studio lighting, orbital camera movement, and a speedcubing timer overlay. Built with Three.js.">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+  :root {
+    --bg: #12121e;
+    --glass: rgba(0,0,0,0.55);
+    --glass-border: rgba(255,255,255,0.08);
+    --green: #00ff88;
+    --green-glow: rgba(0,255,136,0.4);
+    --muted: #888;
+    --white: #fff;
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+
+  #wrap {
+    position: relative; width: 100%; height: 100%;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Vignette overlay */
+  #wrap::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 180px 40px rgba(0,0,0,0.6);
+  }
+
+  .glass {
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 10px; backdrop-filter: blur(12px);
+  }
+
+  #timer {
+    position: absolute; top: 16px; right: 16px;
+    padding: 10px 18px; text-align: right;
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #timer.on { opacity: 1; }
+  .timer-label { font-size: 0.65em; color: var(--muted); text-transform: uppercase; letter-spacing: 3px; }
+  .timer-val { font-size: 2.4em; color: var(--green); font-weight: bold; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+
+  #moves {
+    position: absolute; bottom: 16px; left: 16px;
+    padding: 8px 14px; font-size: 0.85em; color: var(--white);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #moves.on { opacity: 1; }
+
+  #play {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(0,0,0,0.5); cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(10px); transition: all 0.25s;
+  }
+  #play:hover { background: rgba(0,0,0,0.75); border-color: rgba(255,255,255,0.5); transform: translate(-50%,-50%) scale(1.08); }
+  #play svg { width: 26px; height: 26px; fill: white; margin-left: 3px; }
+  #play.hide { display: none; }
+
+  #result {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center; opacity: 0; transition: opacity 0.6s; pointer-events: none;
+  }
+  #result.on { opacity: 1; }
+  .res-time {
+    font-size: 3.6em; color: var(--green); font-weight: bold;
+    text-shadow: 0 0 20px var(--green-glow);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .res-label { font-size: 0.75em; color: var(--muted); text-transform: uppercase; letter-spacing: 4px; margin-top: 6px; }
+
+  @keyframes pulse {
+    0%,100% { text-shadow: 0 0 20px var(--green-glow); }
+    50% { text-shadow: 0 0 40px var(--green-glow), 0 0 80px rgba(0,255,136,0.15); }
+  }
+
+  #replay {
+    position: absolute; bottom: 16px; right: 16px;
+    padding: 8px 16px; border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--white); cursor: pointer;
+    font-family: inherit; font-size: 0.8em; border-radius: 8px;
+    backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.4s; pointer-events: none;
+  }
+  #replay.on { opacity: 1; pointer-events: auto; }
+  #replay:hover { background: rgba(255,255,255,0.12); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="timer" class="glass">
+    <div class="timer-label">Time</div>
+    <div class="timer-val" id="tv">0.00</div>
+  </div>
+  <div id="moves" class="glass"><span id="mv">Moves: 0 / 20</span></div>
+  <button id="play"><svg viewBox="0 0 24 24"><polygon points="6,3 20,12 6,21"/></svg></button>
+  <div id="result">
+    <div class="res-time" id="rt">0.00</div>
+    <div class="res-label">Solve Complete</div>
+  </div>
+  <button id="replay" class="glass">Replay</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── constants ───────────────────────────── */
+  const S = 0.92, STEP = 0.95;
+  const COL = {
+    R: 0x0051BA, L: 0x009E60, U: 0xFFFFFF,
+    D: 0xFFD500, F: 0xC41E3A, B: 0xFF5800, X: 0x111111
+  };
+  const HP = Math.PI / 2;
+  const MOVES = {
+    'R': ['x',1,-HP], "R'": ['x',1,HP], 'R2': ['x',1,-Math.PI],
+    'L': ['x',-1,HP], "L'": ['x',-1,-HP], 'L2': ['x',-1,Math.PI],
+    'U': ['y',1,-HP], "U'": ['y',1,HP], 'U2': ['y',1,-Math.PI],
+    'D': ['y',-1,HP], "D'": ['y',-1,-HP], 'D2': ['y',-1,Math.PI],
+    'F': ['z',1,-HP], "F'": ['z',1,HP], 'F2': ['z',1,-Math.PI],
+    'B': ['z',-1,HP], "B'": ['z',-1,-HP], 'B2': ['z',-1,Math.PI],
+  };
+
+  const SCRAMBLE = ["R","U'","F2","D","B'","R'","U2","F","D'","B",
+                    "R2","U","F'","D2","B2","R'","U'","F","D","B'"];
+  const inv = m => m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0,-1) : m + "'";
+  const SOLVE = SCRAMBLE.slice().reverse().map(inv);
+
+  /* ── renderer & scene ───────────────────── */
+  const wrap = document.getElementById('wrap');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+  const scene = new THREE.Scene();
+  /* gradient background */
+  const bgC = document.createElement('canvas');
+  bgC.width = 2; bgC.height = 512;
+  const bgCtx = bgC.getContext('2d');
+  const grd = bgCtx.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0, '#252545');
+  grd.addColorStop(1, '#0a0a18');
+  bgCtx.fillStyle = grd;
+  bgCtx.fillRect(0, 0, 2, 512);
+  scene.background = new THREE.CanvasTexture(bgC);
+  scene.fog = new THREE.FogExp2(0x12121e, 0.025);
+
+  const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+
+  /* ── lights ──────────────────────────────── */
+  scene.add(new THREE.AmbientLight(0x404060, 0.6));
+  const key = new THREE.DirectionalLight(0xfff5e0, 1.6);
+  key.position.set(4, 8, 5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  const sc = key.shadow.camera;
+  sc.near = 1; sc.far = 20; sc.left = -5; sc.right = 5; sc.top = 5; sc.bottom = -5;
+  scene.add(key);
+
+  const fill = new THREE.DirectionalLight(0x8899cc, 0.35);
+  fill.position.set(-4, 3, -3);
+  scene.add(fill);
+
+  const rim = new THREE.DirectionalLight(0xffaa55, 0.45);
+  rim.position.set(-2, 5, -6);
+  scene.add(rim);
+
+  /* ── table ───────────────────────────────── */
+  const tableGeo = new THREE.BoxGeometry(16, 0.35, 10);
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e120c, roughness: 0.85, metalness: 0.05 });
+  const table = new THREE.Mesh(tableGeo, tableMat);
+  table.position.y = -1.75;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  /* ── Rubik's cube ────────────────────────── */
+  const cubeGroup = new THREE.Group();
+  cubeGroup.position.set(0, 0.1, 0);
+  cubeGroup.rotation.set(-0.12, 0.25, 0);
+  scene.add(cubeGroup);
+
+  const pivot = new THREE.Group();
+  cubeGroup.add(pivot);
+
+  const sharedMat = {
+    r: new THREE.MeshStandardMaterial({ color: COL.R, roughness: 0.3 }),
+    l: new THREE.MeshStandardMaterial({ color: COL.L, roughness: 0.3 }),
+    u: new THREE.MeshStandardMaterial({ color: COL.U, roughness: 0.3 }),
+    d: new THREE.MeshStandardMaterial({ color: COL.D, roughness: 0.3 }),
+    f: new THREE.MeshStandardMaterial({ color: COL.F, roughness: 0.3 }),
+    b: new THREE.MeshStandardMaterial({ color: COL.B, roughness: 0.3 }),
+    x: new THREE.MeshStandardMaterial({ color: COL.X, roughness: 0.75 }),
+  };
+  const cubieGeo = new THREE.BoxGeometry(S, S, S);
+  const cubies = [];
+
+  function buildCube() {
+    cubies.forEach(c => cubeGroup.remove(c));
+    cubies.length = 0;
+    for (let x = -1; x <= 1; x++)
+    for (let y = -1; y <= 1; y++)
+    for (let z = -1; z <= 1; z++) {
+      const m = [
+        x === 1 ? sharedMat.r : sharedMat.x,
+        x === -1 ? sharedMat.l : sharedMat.x,
+        y === 1 ? sharedMat.u : sharedMat.x,
+        y === -1 ? sharedMat.d : sharedMat.x,
+        z === 1 ? sharedMat.f : sharedMat.x,
+        z === -1 ? sharedMat.b : sharedMat.x,
+      ];
+      const c = new THREE.Mesh(cubieGeo, m);
+      c.position.set(x * STEP, y * STEP, z * STEP);
+      c.castShadow = true;
+      c.receiveShadow = true;
+      cubeGroup.add(c);
+      cubies.push(c);
+    }
+  }
+
+  function getLayer(axis, layer) {
+    return cubies.filter(c => Math.abs(Math.round(c.position[axis] / STEP) - layer) < 0.5);
+  }
+
+  function snap(c) {
+    c.position.x = Math.round(c.position.x / STEP) * STEP;
+    c.position.y = Math.round(c.position.y / STEP) * STEP;
+    c.position.z = Math.round(c.position.z / STEP) * STEP;
+  }
+
+  function instantMove(name) {
+    const [axis, layer, angle] = MOVES[name];
+    const pcs = getLayer(axis, layer);
+    pivot.rotation.set(0, 0, 0);
+    cubeGroup.updateMatrixWorld(true);
+    pcs.forEach(c => pivot.attach(c));
+    pivot.rotation[axis] = angle;
+    cubeGroup.updateMatrixWorld(true);
+    pcs.forEach(c => { cubeGroup.attach(c); snap(c); });
+    pivot.rotation.set(0, 0, 0);
+  }
+
+  function animateMove(name, dur) {
+    const [axis, layer, angle] = MOVES[name];
+    const pcs = getLayer(axis, layer);
+    pivot.rotation.set(0, 0, 0);
+    cubeGroup.updateMatrixWorld(true);
+    pcs.forEach(c => pivot.attach(c));
+
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      const ms = dur * 1000;
+      (function tick() {
+        const t = Math.min((performance.now() - t0) / ms, 1);
+        const e = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+        pivot.rotation[axis] = angle * e;
+        if (t < 1) { requestAnimationFrame(tick); }
+        else {
+          pivot.rotation[axis] = angle;
+          cubeGroup.updateMatrixWorld(true);
+          pcs.forEach(c => { cubeGroup.attach(c); snap(c); });
+          pivot.rotation.set(0, 0, 0);
+          resolve();
+        }
+      })();
+    });
+  }
+
+  function scrambleCube() {
+    SCRAMBLE.forEach(instantMove);
+  }
+
+  /* ── monkey ──────────────────────────────── */
+  const monkey = new THREE.Group();
+  monkey.position.set(0, -0.5, -1.1);
+  scene.add(monkey);
+
+  const furMat = new THREE.MeshStandardMaterial({ color: 0x7a3e1a, roughness: 0.9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8c090, roughness: 0.65 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0e0e0e });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfafafa });
+
+  /* head */
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.82, 28, 28), furMat);
+  head.position.set(0, 3.0, 0.3);
+  head.castShadow = true;
+  monkey.add(head);
+
+  /* face */
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 24), skinMat);
+  face.position.set(0, 2.82, 0.75);
+  face.scale.set(1, 0.8, 0.5);
+  monkey.add(face);
+
+  /* brow ridge */
+  const brow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI*2, 0, Math.PI*0.4), furMat);
+  brow.position.set(0, 3.2, 0.68);
+  brow.scale.set(1.1, 0.5, 0.5);
+  monkey.add(brow);
+
+  /* eyes */
+  const pupils = [];
+  [-1, 1].forEach(side => {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), whiteMat);
+    ew.position.set(side * 0.26, 3.05, 0.95);
+    monkey.add(ew);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), darkMat);
+    p.position.set(side * 0.26, 3.03, 1.08);
+    p.userData.base = p.position.clone();
+    monkey.add(p);
+    pupils.push(p);
+    /* glint */
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), whiteMat);
+    gl.position.set(side * 0.26 + 0.04, 3.07, 1.12);
+    monkey.add(gl);
+  });
+
+  /* nose */
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), darkMat);
+  nose.position.set(0, 2.82, 1.0);
+  nose.scale.set(1.6, 1, 1);
+  monkey.add(nose);
+
+  /* smile */
+  const smileShape = new THREE.Shape();
+  smileShape.absarc(0, 0, 0.12, 0.2, Math.PI - 0.2, false);
+  const smileGeo = new THREE.ShapeGeometry(smileShape, 12);
+  const smile = new THREE.Mesh(smileGeo, darkMat);
+  smile.position.set(0, 2.68, 0.98);
+  smile.scale.set(1, 0.5, 1);
+  monkey.add(smile);
+
+  /* ears */
+  [-1, 1].forEach(side => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), furMat);
+    ear.position.set(side * 0.9, 3.05, 0.1);
+    ear.scale.set(0.5, 0.75, 0.35);
+    ear.castShadow = true;
+    monkey.add(ear);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), skinMat);
+    inner.position.set(side * 0.87, 3.05, 0.17);
+    inner.scale.set(0.5, 0.65, 0.3);
+    monkey.add(inner);
+  });
+
+  /* body */
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 2.0, 14), furMat);
+  body.position.set(0, 1.5, 0);
+  body.castShadow = true;
+  monkey.add(body);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), skinMat);
+  belly.position.set(0, 1.6, 0.3);
+  belly.scale.set(0.9, 1, 0.5);
+  monkey.add(belly);
+
+  /* helper: cylinder between two points */
+  function limb(a, b, r1, r2, mat) {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const len = d.length();
+    const geo = new THREE.CylinderGeometry(r1, r2, len, 7);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.lerpVectors(a, b, 0.5);
+    const up = new THREE.Vector3(0, 1, 0);
+    m.quaternion.setFromUnitVectors(up, d.clone().normalize());
+    m.castShadow = true;
+    return m;
+  }
+
+  /* arms */
+  function buildArm(side) {
+    const g = new THREE.Group();
+    g.position.set(side * 0.6, 2.1, 0.15);
+
+    const elbow = new THREE.Vector3(side * 0.2, -0.55, 0.45);
+    g.add(limb(new THREE.Vector3(0,0,0), elbow, 0.1, 0.09, furMat));
+
+    const fg = new THREE.Group();
+    fg.position.copy(elbow);
+    const wrist = new THREE.Vector3(side * 0.25, -0.45, 0.5);
+    fg.add(limb(new THREE.Vector3(0,0,0), wrist, 0.085, 0.07, furMat));
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), skinMat);
+    hand.position.copy(wrist);
+    hand.castShadow = true;
+    fg.add(hand);
+
+    /* fingers: 4 small cylinders + thumb */
+    for (let i = 0; i < 4; i++) {
+      const fPos = wrist.clone().add(new THREE.Vector3(side * (0.04 - i*0.025), -0.06 - i*0.01, 0.08));
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.1, 5), skinMat);
+      finger.position.copy(fPos);
+      finger.rotation.x = -0.6;
+      fg.add(finger);
+    }
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.09, 5), skinMat);
+    thumb.position.copy(wrist.clone().add(new THREE.Vector3(side * 0.1, -0.02, 0.04)));
+    thumb.rotation.z = side * 0.8;
+    thumb.rotation.x = -0.3;
+    fg.add(thumb);
+
+    g.add(fg);
+    return { group: g, forearm: fg, hand };
+  }
+
+  const armL = buildArm(-1);
+  const armR = buildArm(1);
+  monkey.add(armL.group);
+  monkey.add(armR.group);
+
+  /* ── state ───────────────────────────────── */
+  let phase = 'ready'; // ready | solving | done
+  let solveStart = 0;
+  let finalTime = 0;
+  let moveCount = 0;
+  let moveActive = 0; // 0-1, spikes each move
+
+  /* ── camera ──────────────────────────────── */
+  let camAngle = 0.52, camR = 6.8, camY = 3.6;
+  const camTarget = new THREE.Vector3(0, 0.3, 0);
+
+  function setCam() {
+    camera.position.set(Math.sin(camAngle) * camR, camY, Math.cos(camAngle) * camR);
+    camera.lookAt(camTarget);
+  }
+  setCam();
+
+  function animCam(t) {
+    if (phase === 'solving') {
+      const e = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+      camAngle = 0.52 - e * 0.45;
+      camR = 6.8 - e * 1.4;
+      camY = 3.6 - e * 0.4;
+    } else if (phase === 'done') {
+      camAngle -= 0.002;
+    }
+    setCam();
+  }
+
+  /* ── monkey animation ────────────────────── */
+  function animMonkey(time) {
+    if (phase === 'solving') {
+      const t = time * 0.001;
+      const wobX = Math.sin(t * 14) * 0.06;
+      const wobZ = Math.sin(t * 11 + 1) * 0.04;
+      const spike = Math.pow(moveActive, 2) * 0.12;
+
+      armL.group.rotation.x = wobX + spike;
+      armL.group.rotation.z = 0.05 + wobZ;
+      armL.forearm.rotation.x = Math.sin(t * 18) * 0.08 + spike * 1.5;
+
+      armR.group.rotation.x = -wobX + spike;
+      armR.group.rotation.z = -0.05 - wobZ;
+      armR.forearm.rotation.x = Math.sin(t * 18 + 2) * 0.08 + spike * 1.5;
+
+      head.rotation.y = Math.sin(t * 2.5) * 0.08;
+      head.rotation.x = -0.15 + Math.sin(t * 1.8) * 0.04;
+
+      /* eye tracking: pupils shift slightly toward current action */
+      const lookX = Math.sin(t * 5) * 0.02;
+      const lookY = -0.02;
+      pupils.forEach(p => {
+        p.position.x = p.userData.base.x + lookX;
+        p.position.y = p.userData.base.y + lookY;
+      });
+    } else if (phase === 'done') {
+      /* celebration: head up, arms raised */
+      head.rotation.x += (0.15 - head.rotation.x) * 0.03;
+      head.rotation.y += (0 - head.rotation.y) * 0.03;
+      armL.group.rotation.x += (0.5 - armL.group.rotation.x) * 0.03;
+      armR.group.rotation.x += (0.5 - armR.group.rotation.x) * 0.03;
+      armL.group.rotation.z += (0.3 - armL.group.rotation.z) * 0.03;
+      armR.group.rotation.z += (-0.3 - armR.group.rotation.z) * 0.03;
+      pupils.forEach(p => {
+        p.position.y += (p.userData.base.y + 0.03 - p.position.y) * 0.03;
+      });
+    }
+    moveActive *= 0.9;
+  }
+
+  /* ── solve controller ────────────────────── */
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  async function runSolve() {
+    phase = 'solving';
+    solveStart = performance.now();
+    moveCount = 0;
+    document.getElementById('timer').classList.add('on');
+    document.getElementById('moves').classList.add('on');
+
+    await delay(450);
+
+    const phaseBreaks = new Set([4, 11, 15]);
+    for (let i = 0; i < SOLVE.length; i++) {
+      const progress = i / SOLVE.length;
+      const baseDur = 0.28 - progress * 0.1;
+      const dur = baseDur + (Math.random() - 0.5) * 0.06;
+
+      moveActive = 1;
+      await animateMove(SOLVE[i], Math.max(dur, 0.12));
+      moveCount = i + 1;
+      document.getElementById('mv').textContent = 'Moves: ' + moveCount + ' / ' + SOLVE.length;
+
+      if (i < SOLVE.length - 1) {
+        let gap = 50 + Math.random() * 50;
+        if (phaseBreaks.has(i)) gap += 300 + Math.random() * 100;
+        await delay(gap);
+      }
+    }
+
+    finalTime = (performance.now() - solveStart) / 1000;
+    phase = 'done';
+    document.getElementById('rt').textContent = finalTime.toFixed(2);
+    document.getElementById('result').classList.add('on');
+    document.getElementById('replay').classList.add('on');
+  }
+
+  /* ── UI ──────────────────────────────────── */
+  document.getElementById('play').addEventListener('click', () => {
+    document.getElementById('play').classList.add('hide');
+    runSolve();
+  });
+
+  document.getElementById('replay').addEventListener('click', () => {
+    document.getElementById('result').classList.remove('on');
+    document.getElementById('replay').classList.remove('on');
+    document.getElementById('timer').classList.remove('on');
+    document.getElementById('moves').classList.remove('on');
+    document.getElementById('tv').textContent = '0.00';
+    document.getElementById('mv').textContent = 'Moves: 0 / 20';
+
+    /* reset monkey pose */
+    head.rotation.set(0, 0, 0);
+    armL.group.rotation.set(0, 0, 0);
+    armR.group.rotation.set(0, 0, 0);
+    armL.forearm.rotation.set(0, 0, 0);
+    armR.forearm.rotation.set(0, 0, 0);
+    pupils.forEach(p => p.position.copy(p.userData.base));
+    camAngle = 0.52; camR = 6.8; camY = 3.6; setCam();
+
+    buildCube();
+    scrambleCube();
+    phase = 'ready';
+    document.getElementById('play').classList.remove('hide');
+  });
+
+  /* ── render loop ─────────────────────────── */
+  function loop(time) {
+    requestAnimationFrame(loop);
+
+    if (phase === 'solving') {
+      const elapsed = (performance.now() - solveStart) / 1000;
+      document.getElementById('tv').textContent = elapsed.toFixed(2);
+      const progress = Math.min(elapsed / 10, 1);
+      animCam(progress);
+    } else if (phase === 'done') {
+      animCam(1);
+      cubeGroup.rotation.y += 0.004;
+    }
+
+    animMonkey(time);
+    renderer.render(scene, camera);
+  }
+
+  /* ── resize ──────────────────────────────── */
+  window.addEventListener('resize', () => {
+    camera.aspect = wrap.clientWidth / wrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  });
+
+  /* ── init ────────────────────────────────── */
+  buildCube();
+  scrambleCube();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
