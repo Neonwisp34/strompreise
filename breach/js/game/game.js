@@ -118,7 +118,7 @@
   Game.lessonBody = function (id) {
     const L = B.Lessons[id], t = T(id), s = D().seen[id]; if (!L) return el('p', 'No lesson for ' + id + '.'); const list = a => el('ul', ...a.map(x => { const m = /^In game: /.test(x); return el('li' + (m ? '.ingame' : ''), m ? x.slice(9)[0].toUpperCase() + x.slice(10) : x); }));
     return el('article.lesson.selectable', el('p.what', L.what), el('p', L.how), el('div.cols', el('section', el('h3', 'What it leaves behind'), list(L.sees)), el('section', el('h3', 'What stops it'), list(L.stops))), L.real ? el('section.real', el('h3', 'In the real world'), el('p', L.real)) : null,
-      el('p.meta', `${id} · ${t.parent ? t.parent + ': ' : ''}${t.name} · ${t.tactic}`, L.former || t.formerly ? ` · formerly ${L.former || [].concat(t.formerly).join(', ')}` : '', s ? ` · met ${s.e} time${s.e === 1 ? '' : 's'}, identified ${s.d}` : ' · not met yet'));
+      el('p.meta', `${id} · ${t.parent ? t.parent + ': ' : ''}${t.name} · ${t.tactic}`, L.former || t.formerly ? ` · formerly ${L.former || [].concat(t.formerly).join(', ')}` : '', s ? ` · met ${s.e} time${s.e === 1 ? '' : 's'}, identified ${s.d}` : B.Range && B.Range.modules.some(m => m.tids.includes(id) && B.Save.data.red.trained[m.id]) ? ' · practised on the range' : ' · not met yet'));
   };
   Game.openLesson = function (id) { const again = Game._guideOpen; sheet(T(id).name, el('div', again ? btn('All techniques', () => Game.guide(), 'quiet', 'back') : null, Game.lessonBody(id)), 'wide'); Game._guideOpen = again; if (Game.state === 'playing') { const c = document.querySelector('.g-card'); if (c) c.remove(); } };
   Game.guide = function (q0) {
@@ -149,7 +149,7 @@
 
   /* ------------------------------------------------ playing */
   let raf = 0, lastT = 0, acc = 0, unsub = [];
-  Game.start = function (lv, seed) {
+  Game.start = function (lv, seed) { if (B.Red && B.Red.C) B.Red.unmount();
     Game.run = null; Game.waveT = 0; const w = B.Level.start(lv, seed || (Date.now() % 1e9) | 1, { bare: true }); begin(w, lv); B.Level.attach(w, lv);
   };
   function begin(w, lv) {

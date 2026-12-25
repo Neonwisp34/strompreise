@@ -183,10 +183,43 @@ The sides swap: the player attacks Halden & Pryce, cl4ude defends it. Same simul
 | No new attack detail: explanations stay conceptual, commands stay elided | Same test as before, extended to this mode |
 
 ### Checklist
-- [ ] Player engine: legal moves with reasons, choices, pace, phishing desk, channels
-- [ ] cl4ude as defender: reactions, voice, levels, uses visible information only
-- [ ] Range: a module for every technique, saved clearances, gating
-- [ ] Console: toolkit, map, victim screen, sessions, log view, chat; desktop, tablet, phone
-- [ ] Operations, free operation, score, endings, replay from the attacker's side
-- [ ] Tests: every module completes headless, inertness, defender reads no ground truth, balance
-- [ ] Played headless from both sides, polish passes
+- [x] Player engine: legal moves with reasons, choices, pace, phishing desk, channels
+- [x] cl4ude as defender: reactions, voice, levels, uses visible information only
+- [x] Range: a module for every technique, saved clearances, gating
+- [x] Console: toolkit, map, victim screen, sessions, log view, chat; desktop, tablet, phone
+- [x] Operations, free operation, score, endings, replay from the attacker's side
+- [x] Tests: every module completes headless, inertness, defender reads no ground truth, balance
+- [x] Played headless from both sides, polish passes
+
+### Balance
+
+Win rate of attacker bots over 40 matches per cell (`tools/balance-red.js 40 all --briefing`). They have cleared only the lessons the briefings have asked for so far, like a player going through the campaign. The number is how sensible the bot's choices are. An idle attacker never wins.
+
+| Operation | 0.2 | 0.5 | 0.8 | 1.0 |
+|---|---|---|---|---|
+| 1 First Impressions | 98% | 98% | 100% | 98% |
+| 2 Please Forward | 85% | 95% | 95% | 98% |
+| 3 Loading Dock | 63% | 80% | 75% | 60% |
+| 4 Other People's Keys | 58% | 95% | 88% | 90% |
+| 5 Home Office | 70% | 88% | 88% | 70% |
+| 6 Cold Storage | 48% | 85% | 98% | 100% |
+| 7 Crown Jewels | 43% | 80% | 95% | 93% |
+| 8 Nothing Personal | 48% | 85% | 78% | 95% |
+| 9 Quiet, Please | 30% | 75% | 60% | 65% |
+| 10 Mirror Match | 3% | 23% | 35% | 30% |
+
+Operations 6 and 8 can also end in the player's favour when cl4ude isolates so much that the company stops. That costs the player a grade unless destroying machines was the job. The strongest bot is not always the most successful one, because it makes more moves and so more noise.
+
+Defender mode is unaffected: 2,000 matches with the same seeds end identically before and after this mode was added.
+
+### Found by playing it
+
+- The padlock on an untrained tool inherited the style of the simulated lock screen and covered the page. Scripted clicks went through it, a mouse would not have. The check now uses real clicks.
+- The first alert of a live match stopped the log, because of a space in a class name.
+- An upload over a DNS channel failed with "antivirus stopped it". It is now unavailable, with the reason.
+- The balance bots had every technique, a real player has only what the briefings ask for. With those, operation 6 could not be finished at all and four others were nearly hopeless. The missing lesson was mostly a second channel (T1571): cl4ude blocks one server and everything goes dark. The briefings now ask for it, and a test plays every operation with its own lessons only.
+- Fast and loud beat quiet. cl4ude's reaction speed now depends on how alarmed it is.
+
+### What was not checked
+
+The same as in section 12: no physical iPad or Safari, no sound by ear. The attacker mode does not use live mode: cl4ude's replies there are written lines and its decisions are the game's own analyst.

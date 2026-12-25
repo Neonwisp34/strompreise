@@ -52,3 +52,12 @@ and `js/core/shellcmd.js` must run in Node with no DOM (`tools/load.js`). Load o
 ## Content and game (`js/content/*`, `js/game/*`, `css/game.css`) provides
 - `B.Lessons[tid] = {what, how, sees:[...], stops:[...], real, former?}`; `B.Levels=[{id,n,name,brief,hosts,missing:{host:[{kb,title,vector}]},attacker,ambient,shift,unlock,coach,goals,twist,setup?(world)}]`; `B.Emails`, `B.Content.seedHost`.
 - `B.Game`: menu, campaign, endless, HUD, coach (tutorial), red chat, endings, debrief+replay, save. `B.Audio`: `play(name)`, `threat(0..1)`, `mute`, `volume`. `B.Audio.play` names: `click open close notify alert-low alert-high alert-critical job-done detect wrong kill type win lose login boot isolate say tick`.
+
+## Attacker mode (`js/attack/player.js`, `js/attack/defender.js`, `js/red/*`, `css/red.css`) provides
+- `B.Player extends B.Attacker`: the same techniques with the planner switched off. `menu()` lists every move with its state and reason, `launch(ctx,{pace,opt,compose})` starts one, `stop(op)`, `rent()`, `setSleep(v)`, `odds(mail)`, `preview(mail)`, `tally()`. `trained` is the set of cleared lessons; `launch` refuses anything outside it, whatever the UI does.
+- `B.Defender extends B.Bot`: cl4ude as analyst. Same rule as for the bot: only what a player could see, changes only through `world.act`. Emits `say{mood,text}` and `did{t,kind,text}`; `alarm` 0..1, `now`.
+- `B.Range`: one module per lesson, `start(id)`, `judge(run,def,ctx,opt)` (true or the reason why that choice misses the point), `done(run)`. `B.Ops`: the ten operations, `Ops.free(o)`, `Ops.start(op,seed,trained)`.
+- `B.Red`: `hub range lesson practise quiz ops brief freeOp start over end` and the console `mount unmount tick pause`. `js/red/console.js` has its own loop and removes every listener in `unmount`.
+- Saved under `red: {trained, ops, runs}`; merging two devices keeps the union.
+- The world reports results from the defender's side: `over.win === false` means the player won.
+- Class names in `css/red.css` share one page with the desktop. Prefix new ones (`r…`) and check for clashes.
