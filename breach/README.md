@@ -28,6 +28,10 @@ The desktop is there to be used: PowerShell (`bx` lists the response commands), 
 5. The meter at the top right shows how alarmed cl4ude is. Loud moves wake it up. It ends processes, quarantines files, blocks your servers, resets passwords, patches, isolates and rebuilds machines, and warns the staff.
 6. From operation 7 on you no longer see its alerts, only what happens to you.
 
+## Live mode
+
+On the hosted page, **Play against the real Claude** (title screen, Red Team menu, or "Live" next to cl4ude during a match) lets the real Claude steer cl4ude and write its lines, whichever side it is on. It asks for permission first and uses your Claude account. If an answer is late or missing, the game's own cl4ude carries on.
+
 ## Documents
 
 - `docs/TECHNIQUES.md`: all 85 techniques with their ATT&CK IDs, what they do in the game and what evidence they leave, and the lesson that teaches them
@@ -45,6 +49,8 @@ node tools/test-red.js
 node tools/test-red-ui.js
 node tools/balance.js 40 all
 node tools/balance-red.js 40 all --briefing
+node tools/test-live.js
+node tools/balance-live.js 60
 ```
 
 Not affiliated with Microsoft, MITRE or any company. ATT&CK is a registered trademark of The MITRE Corporation.

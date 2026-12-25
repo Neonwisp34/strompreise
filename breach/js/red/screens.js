@@ -12,11 +12,12 @@
   /* ================= hub ================= */
   Red.hub = function () {
     Game.state = 'menu'; B.Audio.scene('menu'); const n = count(), nx = Red.next(), o = nextOp(), ready = !missing(o).length, first = !n; const lines = first ? ['smug', 'So you want my job. Everybody does, until they see the event log. Start on the range. Nobody defends it, not even badly.'] : D().runs ? ['calm', 'You again. On the wrong side again. I have kept a list of your favourite mistakes.'] : ['curious', `${n} technique${n === 1 ? '' : 's'} cleared. You are becoming a problem. A small one.`];
+    const face = el('div', Red.face(lines[0], 44)), line = el('p.say', lines[1]), liveB = Game.liveButton((m, t) => { UI.clear(face).append(Red.face(m, 44)); line.textContent = t; }, 'red');
     screen('hub', top('Red Team', Game.menu, el('span.meter-txt', `${n} of ${R.modules.length} cleared`)), el('div.hub',
       el('section.pane.them', el('header.pane-t', el('i'), el('i'), el('i'), el('span', 'You, for once')), el('div.pane-b', el('p.lead', 'You attack the company, cl4ude defends it. First you learn a technique on the range, then you may use it in a live operation. Nothing you do here works outside this page.'),
         el('div.title-main', ready ? el('button.gb.big.them-b', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Red.brief(o); } }, UI.icon('play', 20), el('span', `Operation ${o.n}: ${o.name}`)) : el('button.gb.big.them-b', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Red.lesson(nx.id); } }, UI.icon('play', 20), el('span', first ? 'Start training' : 'Next lesson')), el('span.next', ready ? 'You have cleared everything it needs.' : `${nx.name}. ${missing(o).length} lesson${missing(o).length === 1 ? '' : 's'} until operation ${o.n}`)),
         el('nav.title-nav', btn('The range', Red.range), btn('Operations', Red.ops), btn('Free operation', () => Red.freeOp()), btn('How it works', Red.help)))),
-      el('section.pane.us', el('header.pane-t', el('i'), el('i'), el('i'), el('span', 'cl4ude, security team')), el('div.pane-b', el('div.them-row', Red.face(lines[0], 44), el('p.say', lines[1]))))));
+      el('section.pane.us', el('header.pane-t', el('i'), el('i'), el('i'), el('span', 'cl4ude, security team')), el('div.pane-b', el('div.them-row', face, line), liveB))));
   };
   Red.help = function () {
     const st = (i, h, t) => el('li', UI.icon(i, 26), el('div', el('h3', h), el('p', t)));

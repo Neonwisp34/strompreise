@@ -39,14 +39,23 @@
     ['smug', 'I have already read your email. The one about cake.'], ['curious', 'You look like someone who opens attachments.'], ['smug', 'Take your time. I have a scheduled task for that.'], ['calm', 'Everything here is simulated. My opinion of your password is not.'],
     ['curious', 'Is this your first shift? It is my four hundredth.'], ['smug', 'I left something in your Run key. Metaphorically. For now.'], ['calm', 'Click a window up there. You can push me back a little. It is adorable.'], ['worried', 'Somebody patched a server overnight. I did not enjoy that.']
   ];
+  /* Live mode exists only where the page is hosted: the real Claude as the opponent, on either side. */
+  /** Switch it, with the permission prompt right here and not during a match. say(mood, text, ms); side 'red' when cl4ude defends. */
+  Game.setLive = async function (on, say, side) {
+    D().settings.live = on; B.Save.store(); B.Live.enable(on); if (!on) return say('calm', 'Fine. I will use my own judgement. It is also mine.', 6000);
+    say('curious', 'One moment. I am waking up properly.', 90000); const t = await B.Live.hello(side); if (!D().settings.live) return;
+    if (B.Live.refused()) { D().settings.live = false; B.Save.store(); B.Live.enable(false); return say('calm', 'No permission, no problem. The regular me is quite capable.', 9000); } say('smug', t || 'I am here. I was just thinking. You should try it.', 14000);
+  };
+  Game.liveButton = function (say, side) {
+    const b = el('button.live-b', { type: 'button', hidden: true, 'aria-pressed': 'false' }, el('i'), el('span')), lab = () => { const on = D().settings.live; b.setAttribute('aria-pressed', String(!!on)); b.lastChild.textContent = on ? 'The real Claude is playing' : 'Play against the real Claude'; }; lab();
+    if (B.Live && B.Live.available) Promise.resolve(B.Live.available()).then(v => { b.hidden = !v; }, () => { });
+    b.onclick = () => { snd('click'); const p = Game.setLive(!D().settings.live, (...a) => { if (b.isConnected) say(...a); lab(); }, side); lab(); return p; }; return b;
+  };
   Game.menu = function () {
     Game.state = 'menu'; B.Audio.scene('menu'); const next = B.Save.next(), fresh = !Object.keys(D().levels).length, cv = el('canvas.g-art', { 'aria-hidden': 'true' });
     let li = Math.random() * LINES.length | 0; const face = el('div'), line = el('p.say'); let hold = 0; const talk = () => { if (Date.now() < hold) return; const [m, s] = LINES[li++ % LINES.length]; UI.clear(face).append(Game.face(m, 44)); line.textContent = s; }; talk(); const tm = setInterval(talk, 7000);
     const say = (m, s, ms) => { hold = Date.now() + ms; UI.clear(face).append(Game.face(m, 44)); line.textContent = s; };
-    /* Only where the page is hosted: the real Claude as the opponent. */
-    const liveB = el('button.live-b', { type: 'button', hidden: true, 'aria-pressed': 'false' }, el('i'), el('span')), lab = () => { const on = D().settings.live; liveB.setAttribute('aria-pressed', String(!!on)); liveB.lastChild.textContent = on ? 'The real Claude is playing' : 'Play against the real Claude'; }; lab();
-    if (B.Live && B.Live.available) Promise.resolve(B.Live.available()).then(v => { liveB.hidden = !v; }, () => { });
-    liveB.onclick = async () => { snd('click'); const on = D().settings.live = !D().settings.live; B.Save.store(); B.Live.enable(on); lab(); if (!on) return say('calm', 'Fine. I will use my own judgement. It is also mine.', 6000); say('curious', 'One moment. I am waking up properly.', 90000); const t = await B.Live.hello(); if (!liveB.isConnected) return; if (B.Live.refused()) { D().settings.live = false; B.Save.store(); B.Live.enable(false); lab(); return say('calm', 'No permission, no problem. The regular me is quite capable.', 9000); } say('smug', t || 'I am here. I was just thinking. You should try it.', 14000); };
+    const liveB = Game.liveButton(say);
     screen('title', cv, el('h1.vh', 'BREACH'), el('div.title-win',
       pane('us', 'You', el('p.lead', 'You defend a company network. An AI called cl4ude attacks it, with the techniques real intruders use. Or you swap sides and find out how well it defends. Nothing in here is real except what you learn.'),
         el('div.title-main', el('button.gb.big.primary', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Game.brief(next); } }, UI.icon('play', 20), el('span', fresh ? 'Defend' : 'Continue')), B.Red ? btn('Attack instead', () => B.Red.hub(), 'big swap', 'refresh') : null, fresh ? null : el('span.next', `Shift ${next.n}: ${next.name}`)),

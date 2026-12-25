@@ -56,6 +56,7 @@ and `js/core/shellcmd.js` must run in Node with no DOM (`tools/load.js`). Load o
 ## Attacker mode (`js/attack/player.js`, `js/attack/defender.js`, `js/red/*`, `css/red.css`) provides
 - `B.Player extends B.Attacker`: the same techniques with the planner switched off. `menu()` lists every move with its state and reason, `launch(ctx,{pace,opt,compose})` starts one, `stop(op)`, `rent()`, `setSleep(v)`, `odds(mail)`, `preview(mail)`, `tally()`. `trained` is the set of cleared lessons; `launch` refuses anything outside it, whatever the UI does.
 - `B.Defender extends B.Bot`: cl4ude as analyst. Same rule as for the bot: only what a player could see, changes only through `world.act`. Emits `say{mood,text}` and `did{t,kind,text}`; `alarm` 0..1, `now`.
+- Live mode: `Defender.consult()` asks `this.advisor` (tests) or `B.Live.guard(brief, moves)` every 25 s. `brief()` is the analyst's desk, `options()` the offered steps. `Live.reply` answers for whichever side cl4ude plays. `Game.setLive(on, say, side)` is the only place that switches it on by click.
 - `B.Range`: one module per lesson, `start(id)`, `judge(run,def,ctx,opt)` (true or the reason why that choice misses the point), `done(run)`. `B.Ops`: the ten operations, `Ops.free(o)`, `Ops.start(op,seed,trained)`.
 - `B.Red`: `hub range lesson practise quiz ops brief freeOp start over end` and the console `mount unmount tick pause`. `js/red/console.js` has its own loop and removes every listener in `unmount`.
 - Saved under `red: {trained, ops, runs}`; merging two devices keeps the union.

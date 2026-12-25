@@ -28,6 +28,15 @@ module.exports = function (B, ok, compose) {
   /* 5b. What a briefing asks for is enough to finish the job, if nobody interferes. */
   for (const op of B.Ops) { let won = 0; for (let i = 1; i <= 6; i++) { const w = B.Ops.start(op, i * 7919, new Set(op.mods), { nobody: true }); bot(B, w, 0.7); full(w); if (w.over && w.over.win === false) won++; } ok(won >= 4, `${op.id}: its own lessons finish the job in only ${won} of 6 undefended tries`); }
 
+  /* 5c. Live mode: an adviser (the real Claude) sees only the analyst's desk, chooses only from offered steps, and nonsense changes nothing. */
+  for (const op of B.Ops) for (const s of [31, 32]) {
+    const w = B.Ops.start(op, s), d = w.defender, r = B.U.rng(s); let asked = 0, last = -99; d.advisor = (b, ms) => {
+      asked++; ok(w.t - last >= 24.9, op.id + ': asked too often'); last = w.t; const t = JSON.stringify([b.machines, ms]), all = JSON.stringify(b); ok(!/svc-legacy|FS-02|SQL-02|decoy|honey/i.test(t), op.id + ': a decoy is on the desk'); ok(all.length < 6000, op.id + ': brief too long'); ok(!/"(objective|footholds|implants|loot|creds)"/.test(all), op.id + ': brief names the attacker\'s side');
+      ok(ms.length >= 3 && new Set(ms.map(m => m.id)).size === ms.length && ms.every(m => m.name && !('run' in m)), op.id + ': options'); if (!d.log.length) ok(!ms.some(m => /network|password|scratch|missing/.test(m.name) && m.where), op.id + ': drastic step without evidence'); return { pick: r.pick(ms).id, text: 'x', mood: 'smug' }; };
+    bot(B, w, 0.6); full(w); ok(w.over && asked > 2, op.id + ': adviser asked ' + asked + ' times');
+  }
+  for (const bad of [null, 'x', 7, [], {}, { pick: 'nope' }, { pick: { a: 1 } }]) { const run = f => { const w = B.Ops.start(B.Ops[4], 9); w.defender.advisor = f; bot(B, w, 0.6); full(w); return sig(w); }; ok(run(null) === run(() => bad), 'a useless answer changes the match: ' + JSON.stringify(bad)); }
+
   /* 6. The training target does not fight back, and free operations start in every combination. */
   { const run = B.Range.start('phish-macro', 11); ok(!run.w.defender, 'range has a defender'); }
   for (const objective of Object.keys(B.Ops.OBJECTIVES)) for (const size of ['small', 'medium', 'full']) { const w = B.Ops.start(B.Ops.free({ objective, size, cunning: 0.5, wiretap: true }), 6); bot(B, w, 0.8); step(w, 200); ok(w.t > 100 || w.over, `free ${objective}/${size}`); }

@@ -222,4 +222,29 @@ Defender mode is unaffected: 2,000 matches with the same seeds end identically b
 
 ### What was not checked
 
-The same as in section 12: no physical iPad or Safari, no sound by ear. The attacker mode does not use live mode: cl4ude's replies there are written lines and its decisions are the game's own analyst.
+The same as in section 12: no physical iPad or Safari, no sound by ear.
+
+### Live mode while attacking
+
+The switch is the same as in defender mode and also sits in the Red Team menu and in the console. The real Claude then advises cl4ude, writes its lines and answers when the player talks back.
+
+- **It sees the analyst's desk only:** alerts, confirmed findings, its own last steps, machine states. Never the attacker's goal or sessions. Decoys are left out, so that it cannot blurt them out.
+- **It chooses from offered steps:** every step is one the game's analyst could take, backed by evidence. A useless answer changes nothing.
+- **One extra step per 25 seconds.** The game's analyst keeps reacting by itself, so a slow answer never leaves the network undefended.
+
+The first version made cl4ude weaker. On operation 10 a sensible adviser raised the attacker's win rate from 30% to 93%: each piece of advice cost a turn, and an early isolation used up the Continuity and the isolations that the servers needed later. Advice now waits behind urgent alerts, and where there is a file or backup server only those are offered for isolation. Win rates over 60 matches (`tools/balance-live.js 60`, attacker bot 0.6):
+
+| Operation | Live off | Random adviser | Sensible adviser |
+|---|---|---|---|
+| 1 | 97% | 98% | 98% |
+| 2 | 98% | 95% | 100% |
+| 3 | 83% | 70% | 68% |
+| 4 | 92% | 93% | 98% |
+| 5 | 93% | 90% | 85% |
+| 6 | 92% | 63% | 82% |
+| 7 | 90% | 88% | 87% |
+| 8 | 87% | 68% | 92% |
+| 9 | 78% | 78% | 68% |
+| 10 | 32% | 28% | 32% |
+
+The advisers were scripts. How well the real Claude plays, and what it writes, was not tested: it answers only on the hosted page.

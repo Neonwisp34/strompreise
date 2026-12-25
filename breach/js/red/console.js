@@ -162,9 +162,28 @@
 
   /* ================= cl4ude and the feed ================= */
   function buildDef() {
-    const q = C.q; if (C.run) { q.coach = el('div.rcoach'); q.def.append(q.coach); return coach(); } q.face = el('div.rf'); q.now = el('p.rnow'); q.say = el('p.rsay', U.rng(C.w.seed).pick(HELLO)); q.def.append(el('div.rdef-h', q.face, el('div', el('b', 'cl4ude, security team'), q.now)), q.say); q.face.append(Red.face('calm', 46));
+    const q = C.q; if (C.run) { q.coach = el('div.rcoach'); q.def.append(q.coach); return coach(); } q.face = el('div.rf'); q.now = el('p.rnow'); q.say = el('p.rsay', U.rng(C.w.seed).pick(HELLO)); q.def.append(el('div.rdef-h', q.face, el('div', el('b', 'cl4ude, security team'), q.now)), q.asked = el('p.rasked', { hidden: true }), q.say, el('div.rdef-f', q.talk = el('button.lnk', { type: 'button', 'aria-expanded': 'false', onclick: () => { snd('tick'); chips(q.chips.hidden); } }, 'Talk back'), q.live = el('button.lnk', { type: 'button', hidden: true, title: 'The real Claude defends and writes the lines', onclick: live })), q.chips = el('div.cl-reps', { hidden: true })); q.face.append(Red.face('calm', 46));
+    if (B.Live && B.Live.available) { const me = C; Promise.resolve(B.Live.available()).then(v => { if (C === me) q.live.hidden = !v; }, () => { }); }
   }
-  function talk(m, t) { const q = C.q; if (!q.say) return; UI.clear(q.face).append(Red.face(m, 46)); q.say.textContent = t; q.say.classList.remove('in'); void q.say.offsetWidth; q.say.classList.add('in'); UI.clear(q.line).append(Red.face(m, 22), el('span', t)); C.q.line.classList.add('on'); snd('say'); badge('log', 1); }
+  /** Switching live mode on asks for permission: the clock waits meanwhile. */
+  function live() { snd('click'); const me = C, on = !B.Live.on, was = C.paused; if (on) Red.pause(true); Promise.resolve(Game.setLive(on, (m, t) => { if (C === me) talk(m, t); }, 'red')).catch(() => { }).then(() => { if (C === me && on) Red.pause(was); }); tick(); }
+  /* What the player can say. Written answers for when live mode is off or silent. */
+  const TALK = [
+    ['Are you bored?', [['calm', 'I am reading log files at eight in the morning. This is my best self.'], ['smug', 'A little. Do something loud.']]],
+    ['Found me yet?', [['curious', 'I found somebody. It could also have been Tomas.'], ['smug', 'Ask me again when your session drops.']]],
+    ['Nice security team.', [['calm', 'There is one of me. That is the budget.'], ['smug', 'Thank you. Between us we have six screens and one opinion.']]],
+    ['What did you think of my mail?', [['smug', 'I have seen worse. From the marketing department.'], ['calm', 'I liked the greeting. After that it went downhill.']]],
+    ['You will not catch me.', [['smug', 'You left a trace to tell me that.'], ['curious', 'I am writing that down, with the time.']]],
+    ['Go and get a coffee.', [['calm', 'I have one. It is getting cold, and that is your fault.'], ['curious', 'Suspicious advice from a person with a server.']]],
+    ['Who taught you this?', [['smug', 'People who had a very bad week and wrote it down.'], ['calm', 'You are doing it right now. Please go on.']]],
+    ['I could stop any time.', [['calm', 'They all say that. The process list says otherwise.'], ['smug', 'The close button is at the top right. I will wait.']]]
+  ];
+  function chips(open) { const q = C.q; q.chips.hidden = !open; q.talk.setAttribute('aria-expanded', String(!!open)); if (!open) return; UI.clear(q.chips); for (const t of TALK.slice().sort(() => Math.random() - 0.5).slice(0, 3)) q.chips.append(el('button', { type: 'button', onclick: () => ask(t) }, t[0])); }
+  function ask([qn, an]) {
+    const me = C, q = C.q; snd('click'); UI.clear(q.chips).append(el('span', 'cl4ude is typing…')); const done = (m, t) => { if (C !== me || C.w.over) return; talk(m, t); q.asked.textContent = `You: ${qn}`; q.asked.hidden = false; if (!q.chips.hidden) chips(true); }, canned = () => { const [m, t] = an[Math.random() * an.length | 0]; setTimeout(() => done(m, t), 500 + t.length * 8); };
+    if (B.Live && B.Live.on) B.Live.reply(qn, C.w).then(x => x && x.text ? done(x.mood, x.text) : canned(), canned); else canned();
+  }
+  function talk(m, t) { const q = C.q; if (!q.say) return; q.asked.hidden = true; UI.clear(q.face).append(Red.face(m, 46)); q.say.textContent = t; q.say.classList.remove('in'); void q.say.offsetWidth; q.say.classList.add('in'); UI.clear(q.line).append(Red.face(m, 22), el('span', t)); C.q.line.classList.add('on'); snd('say'); badge('log', 1); }
   /** One line in the feed. who: you | red | blue | alert | bad | note */
   function say2(who, text, tid, h, sub) { const x = el('div.rf-r.' + who.replace(' ', '.'), el('time', clk(C.w.t)), el('div', el('p', tid && who !== 'you' ? el('b', tid + ' ') : null, text, tid && who === 'you' ? el('b', ' ' + tid) : null), h || sub ? el('small', [h && h.name, sub].filter(Boolean).join('. ')) : null)); C.q.feed.prepend(x); while (C.q.feed.children.length > 120) C.q.feed.lastChild.remove(); if (/bad|alert/.test(who) && !C.run) badge('log', 1); }
   const HELLO = ['Quiet shift so far. I like quiet. I trust it about as much as a macro.', 'I have coffee, eleven dashboards and no plans. Try something.', 'Everything is green. In my experience that means nobody has looked closely.'];
@@ -198,7 +217,7 @@
   function tick(all) {
     if (!C) return; const { w, a, q } = C; q.time.textContent = C.run ? '' : clk(Math.max(0, w.shift - w.t)); q.time.title = 'Time left'; q.time.classList.toggle('low', !C.run && w.shift - w.t < 90); const h = halted(); if (C.h !== h || all) { C.h = h; UI.clear(q.play).append(UI.icon(C.paused ? 'play' : 'pause', 18)); q.play.setAttribute('aria-label', C.paused ? 'Continue' : 'Pause'); C.root.classList.toggle('held', C.paused); } q.speed.textContent = (C.speed === 0.5 ? '½' : C.speed) + '×';
     if (!C.run) { const st = Red.steps(a), sig = st.map(x => x.join()).join('|'); if (C.ssig !== sig) { if (C.ssig && st.filter(x => x[1]).length > (C.sn || 0)) snd('detect'); C.sn = st.filter(x => x[1]).length; C.ssig = sig; const cur = st.findIndex(x => !x[1]); UI.clear(q.steps).append(...st.map((x, i) => el('li' + (x[1] ? '.done' : i === cur ? '.cur' : ''), x[1] ? UI.icon('check', 13) : null, x[0]))); }
-      const al = w.defender ? w.defender.alarm : 0, n = MOOD.reduce((m, x, i) => al >= x[1] ? i : m, 0); if (C.al !== n) { C.al = n; q.alarm.className = 'ralarm a' + n; q.alarm.firstChild.textContent = MOOD[n][0]; q.alarm.title = 'How awake cl4ude is. Quiet moves let it drift off again.'; } B.Audio.threat(U.clamp(al * 0.9, 0, 1)); if (q.now) q.now.textContent = C.wire ? w.defender ? w.defender.now : '' : 'You cannot see what it is looking at'; }
+      const al = w.defender ? w.defender.alarm : 0, n = MOOD.reduce((m, x, i) => al >= x[1] ? i : m, 0); if (C.al !== n) { C.al = n; q.alarm.className = 'ralarm a' + n; q.alarm.firstChild.textContent = MOOD[n][0]; q.alarm.title = 'How awake cl4ude is. Quiet moves let it drift off again.'; } B.Audio.threat(U.clamp(al * 0.9, 0, 1)); if (q.live) { const on = !!(B.Live && B.Live.on); if (q.live.dataset.on !== String(on)) { q.live.dataset.on = String(on); q.live.textContent = on ? 'Live: on' : 'Live: off'; } } if (q.now) q.now.textContent = C.wire ? w.defender ? w.defender.now : '' : 'You cannot see what it is looking at'; }
     tools(); map(); ops(); detail(); if (C.run) coach();
   }
   Red.tick = () => tick(true);
