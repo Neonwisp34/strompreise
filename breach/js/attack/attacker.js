@@ -270,7 +270,7 @@
     /** What the persistence entry points at: the implant itself (beginners), a separate loader file, or a fileless cradle. */
     loader(i, tid, exeOnly) {
       const h = i.host, k = this.k; if (this.skill < 0.35 && i.file && i.form === 'exe' && h.fs.exists(i.file)) return { exe: i.file, args: '‹profile›', line: `"${i.file}" ‹profile›`, file: i.file, same: true };
-      if (!exeOnly && this.r.chance(0.45)) return { exe: PS, args: '-NoP -W Hidden -C "‹download cradle›"', line: 'powershell.exe -NoP -W Hidden -C "‹download cradle›"', file: null };
+      if (!exeOnly && (this.pick ? this.pick('loader') === 'ps' : this.r.chance(0.45))) return { exe: PS, args: '-NoP -W Hidden -C "‹download cradle›"', line: 'powershell.exe -NoP -W Hidden -C "‹download cradle›"', file: null };
       const s = k.spot(h, sam(i.user), i.lvl >= 2 || exeOnly), n = k.file(h, s.path, { tid, by: i.proc, size: k.r.int(22000, 90000), label: 'Small loader that fetches a fresh implant when it is started', hint: 'Quarantine it together with the entry that starts it.' }); return { exe: n.path, args: '‹stage›', line: `"${n.path}" ‹stage›`, file: n.path };
     }
     addPersist(p) { p.t0 = null; p.alive = () => p.art.gone === null; this.persist.push(p); this.em('persist', { p }); return p; }

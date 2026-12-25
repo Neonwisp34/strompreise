@@ -149,3 +149,44 @@ Win rate of the bots over 40 matches per cell. "None" never reacts. The number i
 | 10 | 0% | 18% | 60% | 95% | 100% |
 | 11 | 0% | 15% | 33% | 83% | 98% |
 | 12 | 0% | 0% | 13% | 78% | 98% |
+
+## 13. Attacker mode ("Red Team")
+
+The sides swap: the player attacks Halden & Pryce, cl4ude defends it. Same simulated company, same engine, same rule that nothing works outside the page.
+
+### Structure
+
+1. **The range.** One module per technique. Each explains what the technique is, why it works and what it leaves behind, then hands over the real console with a static training network behind it: nobody defends it and nothing fails at random. The player picks the technique, chooses the target, launches it, and finally names the trace that gives it away. That clears the technique for live use.
+2. **Operations.** Ten jobs with one objective each, against cl4ude as the analyst on shift. A technique that has not been cleared on the range stays locked. The briefing lists what the job needs and offers the missing modules.
+3. **Free operation.** Any objective, any network size, any analyst strength.
+
+### How a live match works
+
+- The player starts moves from a toolkit sorted by ATT&CK tactic. A move is available only if the simulated world allows it right now, and if not, the card says what is missing.
+- Moves take time and two can run at once. The pace can be careful, normal or fast: slower is quieter.
+- The phishing desk builds a mail from recipient, kind, story and sender domain. The odds of a click follow from those choices and are shown.
+- The implant workshop sets the build (program file, PowerShell in memory, DLL through rundll32, side-loading), the names, the channel and how often it calls home.
+- cl4ude's analyst sees only alerts, reports and lists, exactly what a human defender sees, and changes the world only through `world.act`. It investigates, kills, quarantines, blocks, resets, patches, isolates, rebuilds, plants decoys and warns staff, each time because of something it found.
+- Win: complete the objective. Lose: evicted (no session, no working autostart, no way back in), cut off for good, or out of time.
+
+### Decisions
+
+| Decision | Why |
+|---|---|
+| The player drives the same `Attacker` class with the planner switched off | One set of techniques, one set of traces. What the player learned defending is what they now cause |
+| A separate console instead of the Windows desktop | An intruder does not sit at the victim's desk. The victim's screen is visible as a small live view |
+| Colours swap with the seats: the player is clay now, cl4ude is blue | The palette already meant "side", so it carries the idea without a word |
+| The console shows what was logged and which alerts fired | A real attacker would not see this. Learning needs it. From the seventh operation on, the wiretap is off and the full story comes in the debrief |
+| Every technique needs its range module, with no skip switch | That is the point of the mode |
+| The mail composer offers stories written for this fictional company and no free text | It teaches why a lure works without becoming a tool for writing real ones |
+| Winning shows what it did to the people at Halden & Pryce and what would have stopped it | The mode should make better defenders |
+| No new attack detail: explanations stay conceptual, commands stay elided | Same test as before, extended to this mode |
+
+### Checklist
+- [ ] Player engine: legal moves with reasons, choices, pace, phishing desk, channels
+- [ ] cl4ude as defender: reactions, voice, levels, uses visible information only
+- [ ] Range: a module for every technique, saved clearances, gating
+- [ ] Console: toolkit, map, victim screen, sessions, log view, chat; desktop, tablet, phone
+- [ ] Operations, free operation, score, endings, replay from the attacker's side
+- [ ] Tests: every module completes headless, inertness, defender reads no ground truth, balance
+- [ ] Played headless from both sides, polish passes

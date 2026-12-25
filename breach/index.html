@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>BREACH</title>
-<meta name="claude:search" content="BREACH is a browser game about defending a company network. You work at a simulated desktop with Task Manager, Event Viewer, Registry Editor and an XDR console, and an AI attacker called cl4ude moves through real MITRE ATT&amp;CK techniques against you. It has twelve shifts, an endless mode, a field guide with a lesson for every technique, and a replay of each match. Everything is simulated inside the page.">
+<meta name="claude:search" content="BREACH is a browser game about defending a company network. You work at a simulated desktop with Task Manager, Event Viewer, Registry Editor and an XDR console, and an AI attacker called cl4ude moves through real MITRE ATT&amp;CK techniques against you. It has twelve shifts, an endless mode, a field guide with a lesson for every technique, and a replay of each match. In Red Team mode the sides swap: you train every technique on a range and then attack while cl4ude defends. Everything is simulated inside the page.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131a22">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/apps.css">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/red.css">
 </head>
 <body>
 <div id="game" class="g-screen"></div>
@@ -48,16 +49,22 @@
 <script src="js/attack/taunts.js"></script>
 <script src="js/attack/ambient.js"></script>
 <script src="js/attack/bot.js"></script>
+<script src="js/attack/player.js"></script>
+<script src="js/attack/defender.js"></script>
 <script src="js/attack/live.js"></script>
 <script src="js/content/lessons.js"></script>
 <script src="js/content/documents.js"></script>
 <script src="js/content/emails.js"></script>
 <script src="js/content/levels.js"></script>
+<script src="js/red/range.js"></script>
+<script src="js/red/ops.js"></script>
 <script src="js/game/save.js"></script>
 <script src="js/game/audio.js"></script>
 <script src="js/game/game.js"></script>
 <script src="js/game/hud.js"></script>
 <script src="js/game/coach.js"></script>
 <script src="js/game/debrief.js"></script>
+<script src="js/red/console.js"></script>
+<script src="js/red/screens.js"></script>
 </body>
 </html>
