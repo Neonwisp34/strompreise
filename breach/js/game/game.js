@@ -174,6 +174,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'playing' && !Game.paused) { Game.pause(true); Game.autoPaused = true; Game.em.emit('speed'); } });
 
   function teardown() { cancelAnimationFrame(raf); for (const f of unsub) f(); unsub = []; if (Game.HUD) Game.HUD.unmount(); if (Game.Chat) Game.Chat.unmount(); if (Game.Coach) Game.Coach.unmount(); if (Game.world && B.Shell && B.Shell.teardown) B.Shell.teardown(); Game.world = null; closeSheet(true); sheetPaused = false; document.body.classList.remove('in-game', 'at-desk'); document.documentElement.style.setProperty('--hud-h', '0px'); }
+  Game.drop = () => { if (Game.world) teardown(); };
   Game.quit = () => { teardown(); Game.menu(); };
   Game.askQuit = () => sheet('Leave this shift?', el('div', el('p', 'The shift is abandoned and does not count. cl4ude will say it was expecting that.'), el('div.brief-go', btn('Leave', Game.quit, 'danger'), btn('Restart shift', () => { const l = Game.level, r = Game.run; Game._retry = true; teardown(); r ? Game.startEndless() : Game.start(l); }), btn('Stay', () => closeSheet(), 'primary'))));
 

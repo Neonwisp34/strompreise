@@ -69,7 +69,7 @@
     C.root.append(el('div.rover', el('div', res.won ? Red.face('lose', 72) : Red.face('win', 72), el('b', res.won ? 'Objective complete' : r.kind === 'evicted' ? 'You are out' : 'Out of time')))); const info = Red.last = { red: true, w, r, res, op, lv: op, record }; setTimeout(() => { if (Red.last === info && Red.C === C) Red.end(info); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 400 : 2300);
   };
   const enc = w => { const o = []; for (const h of w.hostList) for (const n of h.fs.files('C:\\', x => x.enc)) if (o.length < 60) o.push([n._orig ? n._orig.name : n.name.replace(/\.[^.]+$/, ''), h.name]); return o; };
-  const wall = w => el('div.ewall', ...w.hostList.filter(h => h.id !== 'SOC-01' && h.role !== 'honeypot').map(h => { const s = h.wiped ? ['No operating system found', 'x'] : h.encrypted ? ['Your files are locked', 'e'] : !h.online ? ['No signal', 'x'] : h.isolated ? ['Isolated', 'i'] : ['Still running', 'o']; return el('div.' + s[1], el('span', s[0]), el('b', h.name)); }));
+  const wall = w => el('div.ewall', ...w.hostList.filter(h => h.id !== 'SOC-01' && h.role !== 'honeypot').map(h => { const s = h.wiped ? ['No operating system found', 'x'] : h.encrypted ? ['Your files are locked', 'e'] : !h.online ? ['No signal', 'x'] : h.isolated ? ['Isolated', 'i'] : ['Still running', 'o']; return el('div.ew-' + s[1], el('span', s[0]), el('b', h.name)); }));
   const table = (rows, n) => el('div.etab', el('table.plain', el('tbody', ...rows.map(r => el('tr', el('td', r[0]), el('td', r[1] || ''), el('td.num', r[2] || ''))))), n ? el('p.rsmall', n) : null);
   /* What it means for the people on the other end. No trophies for that part. */
   const WON = {
