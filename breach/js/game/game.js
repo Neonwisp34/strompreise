@@ -25,6 +25,9 @@
   const HI = { 'SOC-01': 'xdr', workstation: 'pc', server: 'server', web: 'web', backup: 'backup', dc: 'dc', honeypot: 'honeypot' };
   Game.hostIcon = h => HI[h.id] || HI[h.role] || 'pc';
   Game.techChip = (id, cls) => el('button.tid' + (cls ? '.' + cls : ''), { type: 'button', title: T(id).name, onclick: () => Game.openLesson(id) }, id);
+  /** The official MITRE ATT&CK page for a technique: T1053.005 -> .../techniques/T1053/005/ */
+  Game.attckUrl = id => 'https://attack.mitre.org/techniques/' + String(id).trim().replace('.', '/') + '/';
+  Game.attckLink = (id, label) => el('a.attck', { href: Game.attckUrl(id), target: '_blank', rel: 'noopener noreferrer', title: 'Open ' + id + ' on attack.mitre.org (new tab)' }, UI.icon('link', 12), el('span', label || ('ATT&CK: ' + id)));
 
   /* ------------------------------------------------ screens */
   let stopArt = null;
@@ -127,7 +130,8 @@
   Game.lessonBody = function (id) {
     const L = B.Lessons[id], t = T(id), s = D().seen[id]; if (!L) return el('p', 'No lesson for ' + id + '.'); const list = a => el('ul', ...a.map(x => { const m = /^In game: /.test(x); return el('li' + (m ? '.ingame' : ''), m ? x.slice(9)[0].toUpperCase() + x.slice(10) : x); }));
     return el('article.lesson.selectable', el('p.what', L.what), el('p', L.how), el('div.cols', el('section', el('h3', 'What it leaves behind'), list(L.sees)), el('section', el('h3', 'What stops it'), list(L.stops))), L.real ? el('section.real', el('h3', 'In the real world'), el('p', L.real)) : null,
-      el('p.meta', `${id} · ${t.parent ? t.parent + ': ' : ''}${t.name} · ${t.tactic}`, L.former || t.formerly ? ` · formerly ${L.former || [].concat(t.formerly).join(', ')}` : '', s ? ` · met ${s.e} time${s.e === 1 ? '' : 's'}, identified ${s.d}` : B.Range && B.Range.modules.some(m => m.tids.includes(id) && B.Save.data.red.trained[m.id]) ? ' · practised on the range' : ' · not met yet'));
+      el('p.meta', `${id} · ${t.parent ? t.parent + ': ' : ''}${t.name} · ${t.tactic}`, L.former || t.formerly ? ` · formerly ${L.former || [].concat(t.formerly).join(', ')}` : '', s ? ` · met ${s.e} time${s.e === 1 ? '' : 's'}, identified ${s.d}` : B.Range && B.Range.modules.some(m => m.tids.includes(id) && B.Save.data.red.trained[m.id]) ? ' · practised on the range' : ' · not met yet'),
+      el('p.attck-row', Game.attckLink(id, 'Read this technique on MITRE ATT&CK'), t.parent ? Game.attckLink(t.parent, t.parent) : null));
   };
   Game.openLesson = function (id) { const again = Game._guideOpen; sheet(T(id).name, el('div', again ? btn('All techniques', () => Game.guide(), 'quiet', 'back') : null, Game.lessonBody(id)), 'wide'); Game._guideOpen = again; if (Game.state === 'playing') { const c = document.querySelector('.g-card'); if (c) c.remove(); } };
   Game.guide = function (q0) {
