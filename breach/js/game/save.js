@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const B = G.BREACH, KEY = 'breach.save.v1', S = B.Save = {}; const RANK = 'FDCBAS';
-  const blank = () => ({ v: 1, levels: {}, seen: {}, endless: [], runs: 0, wins: 0, onboarded: false, settings: { vol: 0.6, mute: false, music: 0.7, speed: 1, unlockAll: false, login: false, chat: true, live: false, coach: true, cards: true, theme: 'light', redui: '' }, red: { trained: {}, ops: {}, runs: 0 }, at: 0 });
+  const blank = () => ({ v: 1, levels: {}, seen: {}, demos: {}, endless: [], runs: 0, wins: 0, onboarded: false, settings: { vol: 0.6, mute: false, music: 0.7, speed: 1, unlockAll: false, login: false, chat: true, live: false, coach: true, cards: true, theme: 'light', redui: '' }, red: { trained: {}, ops: {}, runs: 0 }, at: 0 });
   S.data = blank(); S.cloud = 'none'; let ref = null, tm = 0, read = false;
   const better = (a, b) => RANK.indexOf(a) > RANK.indexOf(b) ? a : b;
   const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
@@ -13,7 +13,7 @@
     for (const s of [a, b]) for (const k in obj(s.seen)) { const x = obj(s.seen[k]), y = o.seen[k] || { e: 0, d: 0 }; o.seen[k] = { e: Math.max(y.e, x.e || 0), d: Math.max(y.d, x.d || 0) }; }
     const seenRuns = new Set(); o.endless = [...(a.endless || []), ...(b.endless || [])].filter(r => r && !seenRuns.has(r.id) && seenRuns.add(r.id)).sort((x, y) => y.score - x.score).slice(0, 10);
     for (const s of [a, b]) { const r = obj(s.red); for (const k in obj(r.trained)) if (r.trained[k]) o.red.trained[k] = 1; for (const k in obj(r.ops)) { const x = obj(r.ops[k]), y = o.red.ops[k]; o.red.ops[k] = y ? { best: Math.max(y.best || 0, x.best || 0), grade: better(y.grade || 'F', x.grade || 'F'), plays: Math.max(y.plays || 0, x.plays || 0), won: !!(y.won || x.won) } : Object.assign({}, x); } o.red.runs = Math.max(o.red.runs, r.runs || 0); }
-    o.runs = Math.max(a.runs || 0, b.runs || 0); o.wins = Math.max(a.wins || 0, b.wins || 0); o.onboarded = !!(a.onboarded || b.onboarded); o.settings = Object.assign(o.settings, obj(a.settings), obj(newer.settings)); o.at = Math.max(a.at || 0, b.at || 0); return o;
+    for (const s of [a, b]) for (const k in obj(s.demos)) if (s.demos[k]) o.demos[k] = 1; o.runs = Math.max(a.runs || 0, b.runs || 0); o.wins = Math.max(a.wins || 0, b.wins || 0); o.onboarded = !!(a.onboarded || b.onboarded); o.settings = Object.assign(o.settings, obj(a.settings), obj(newer.settings)); o.at = Math.max(a.at || 0, b.at || 0); return o;
   }
   S.merge = merge;
   S.load = function () { try { const t = localStorage.getItem(KEY); if (t) S.data = merge(blank(), JSON.parse(t)); } catch (e) { /* private mode: play on without saving */ } return S.data; };

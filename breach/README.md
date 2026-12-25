@@ -11,6 +11,7 @@ Open `index.html` in a browser. There is nothing to install or build. On an iPad
 ## How to defend
 
 1. Choose **Defend**. The PIN is on the sticky note: 1337. Shifts 1 and 2 guide you with a ring around the next thing to click.
+   New to this? A short **Watch how to play** demo auto-plays the first time you open a shift (skip it any time), and any underlined word opens a plain-English meaning 2014 the full list is under **Glossary**.
 2. Open **Bastion XDR** and pick an alert. **Analyze** tells you what the process, file, mail or address really is, and suggests a response.
 3. Remove what lets it return before you end the process: scheduled task, Run key, service, stolen password, missing update. Otherwise it comes back.
 4. You win when nothing of cl4ude is left. Holding out until the end of the shift also counts, but never above a D.
@@ -20,6 +21,8 @@ Open `index.html` in a browser. There is nothing to install or build. On an iPad
 The desktop is there to be used: PowerShell (`bx` lists the response commands), Event Viewer, Registry Editor, Task Manager, Services and Task Scheduler all work on the same simulated machines. The game pauses when you leave the tab.
 
 ## How to attack
+
+**Watch how** on the Red Team menu plays a short terminal walkthrough before you start.
 
 1. Choose **Attack instead**, then **Start training**. Every technique has a lesson on the range: a short explanation, one exercise on a network nobody defends, one question about the trace it leaves. That clears it for live use. There is no way around it.
 2. Operation 1 needs six lessons, the later ones build on those. The briefing lists what is missing.

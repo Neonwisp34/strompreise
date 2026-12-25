@@ -62,7 +62,7 @@
     screen('title', cv, el('h1.vh', 'BREACH'), el('div.title-win',
       pane('us', 'You', el('p.lead', 'You defend a company network. An AI called cl4ude attacks it, with the techniques real intruders use. Or you swap sides and find out how well it defends. Nothing in here is real except what you learn.'),
         el('div.title-main', el('button.gb.big.primary', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Game.brief(next); } }, UI.icon('play', 20), el('span', fresh ? 'Defend' : 'Continue')), B.Red ? btn('Attack instead', () => B.Red.hub(), 'big swap', 'refresh') : null, fresh ? null : el('span.next', `Shift ${next.n}: ${next.name}`)),
-        el('nav.title-nav', btn('Campaign', Game.campaign), btn('Endless', () => Game.endless()), btn('Field guide', () => Game.guide()), btn('How to play', Game.help), btn('Settings', Game.settings))),
+        el('nav.title-nav', btn('Campaign', Game.campaign), btn('Endless', () => Game.endless()), btn('Field guide', () => Game.guide()), btn('How to play', Game.help), btn('Glossary', () => Game.jargon()), btn('Settings', Game.settings))),
       pane('them', 'cl4ude', el('div.them-row', face, line), liveB)), el('claude-share.title-share'));
     const off = art(cv); stopArt = () => { off(); clearInterval(tm); };
   };
@@ -111,11 +111,13 @@
     Game.state = 'menu'; const s = D().levels[l.id] || {}, them = /cl4ude/.test(l.brief.from);
     screen('brief', topBar(`Shift ${l.n}: ${l.name}`, Game.campaign), el('div.brief-g',
       el('div.brief-l', pane(them ? 'them' : 'us', l.brief.from, el('div.them-row', them ? Game.face('smug', 44) : el('span.avatar', l.brief.from[0]), el('div.brief-txt', ...l.brief.text.split('\n\n').map(p => el('p', p))))), el('p.twist', l.twist),
-        el('div.brief-go', el('button.gb.big.primary', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Game.start(l); } }, UI.icon('play', 20), el('span', 'Start shift')), el('span.next', `${Math.round(l.shift / 60)} minutes`))),
+        el('div.brief-go', el('button.gb.big.primary', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Game.start(l); } }, UI.icon('play', 20), el('span', 'Start shift')), Game.Demo ? el('button.watch-how', { type: 'button', onclick: () => { snd('click'); Game.Demo.play(Game.Demo.forShift(l)); } }, el('span.wh-play'), el('span', 'Watch how to play')) : null, el('span.next', `${Math.round(l.shift / 60)} minutes`))),
       el('div.brief-r',
         el('div.kv', el('h2', 'Machines'), el('div.hostrow', ...l.hosts.map(h => { const c = B.Seed.HOSTS[h]; return el('span.hostchip', UI.icon(Game.hostIcon(c), 18), el('b', h), el('small', c.desc)); }))),
         el('div.kv', el('h2', 'New techniques'), el('ul.techs', ...l.techs.map(t => el('li', Game.techChip(t), el('span', T(t).name))))),
         el('div.kv.two', el('div', el('h2', 'Goals'), el('ul.goals', ...l.goals.map(g => el('li' + ((s.goals || []).includes(g.id) ? '.done' : ''), UI.icon((s.goals || []).includes(g.id) ? 'check' : 'chevron', 14), g.text)))), el('div', el('h2', 'Useful tonight'), el('ul.goals', ...l.unlock.map(u => el('li', UI.icon('plus', 14), u))))))));
+    /* First time on a shift, play the short "watch how" demo automatically. Always on demand via the button. */
+    if (!window.__noDemo && Game.Demo && !Game.Demo.seen(Game.Demo.forShift(l).id)) setTimeout(() => { if (Game.state === 'menu') Game.Demo.shift(l); }, 420);
   };
 
   /* ------------------------------------------------ overlay sheets, usable in menus and during play */

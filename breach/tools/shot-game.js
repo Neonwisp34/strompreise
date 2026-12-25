@@ -10,7 +10,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
   for (const v of views) {
     const [w, h, touch] = VIEWS[v]; const cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: v === 'm', deviceScaleFactor: 1 }); const pg = await cx.newPage(); const errs = []; pg.on('console', m => { if (m.type() === 'error') errs.push(m.text() + ' ' + (m.location().url || '')); }); pg.on('pageerror', e => errs.push('PAGE ' + e.stack.split('\n').slice(0, 4).join(' | ')));
     const shot = async n => { await pg.screenshot({ path: `${OUT}/${v}-${n}.png` }); }; const wait = ms => pg.waitForTimeout(ms); const ev = (f, a) => pg.evaluate(f, a);
-    await pg.goto(base); await pg.addScriptTag({ path: path.join(__dirname, 'stub-attacker.js') }); await wait(900);
+    await pg.goto(base); await pg.addScriptTag({ path: path.join(__dirname, 'stub-attacker.js') }); await wait(900); await ev(() => { window.__noDemo = 1; });
     if (flag('--stub')) await ev(() => { BREACH.Attacker = BREACH.StubAttacker; BREACH.Ambient = null; });
     /* returns horizontal overflow and off-screen buttons */
     const fit = async n => { const o = await ev(() => { const r = []; if (document.documentElement.scrollWidth > innerWidth + 1) r.push('doc overflow ' + document.documentElement.scrollWidth); const g = document.getElementById('game'); if (g && !g.hidden && g.scrollWidth > g.clientWidth + 1) r.push('game overflow ' + g.scrollWidth + '/' + g.clientWidth); const hud = document.getElementById('hud'); if (hud && hud.scrollWidth > hud.clientWidth + 1) r.push('hud overflow ' + hud.scrollWidth + '/' + hud.clientWidth); return r; }); if (o.length) console.log(v, n, o.join('; ')); };

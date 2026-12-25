@@ -16,8 +16,10 @@
     screen('hub', top('Red Team', Game.menu, el('span.meter-txt', `${n} of ${R.modules.length} cleared`)), el('div.hub',
       el('section.pane.them', el('header.pane-t', el('i'), el('i'), el('i'), el('span', 'You, for once')), el('div.pane-b', el('p.lead', 'You attack the company, cl4ude defends it. First you learn a technique on the range, then you may use it in a live operation. Nothing you do here works outside this page.'),
         el('div.title-main', ready ? el('button.gb.big.them-b', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Red.brief(o); } }, UI.icon('play', 20), el('span', `Operation ${o.n}: ${o.name}`)) : el('button.gb.big.them-b', { type: 'button', dataset: { focus: 1 }, onclick: () => { snd('click'); Red.lesson(nx.id); } }, UI.icon('play', 20), el('span', first ? 'Start training' : 'Next lesson')), el('span.next', ready ? 'You have cleared everything it needs.' : `${nx.name}. ${missing(o).length} lesson${missing(o).length === 1 ? '' : 's'} until operation ${o.n}`)),
-        el('nav.title-nav', btn('The range', Red.range), btn('Operations', Red.ops), btn('Free operation', () => Red.freeOp()), btn('How it works', Red.help)))),
+        el('nav.title-nav', btn('The range', Red.range), btn('Operations', Red.ops), btn('Free operation', () => Red.freeOp()), btn('How it works', Red.help), btn('Watch how', () => Game.Demo && Game.Demo.play(Game.Demo.forAttacker())), btn('Glossary', () => Game.jargon())))),
       el('section.pane.us', el('header.pane-t', el('i'), el('i'), el('i'), el('span', 'cl4ude, security team')), el('div.pane-b', el('div.them-row', face, line), liveB))));
+    /* First visit, play the short "how to attack" demo once. Always on demand via Watch how. */
+    if (!window.__noDemo && Game.Demo && !Game.Demo.seen('attacker')) { Game.Demo.mark('attacker'); setTimeout(() => { if (Game.state === 'menu') Game.Demo.play(Game.Demo.forAttacker()); }, 420); }
   };
   Red.help = function () {
     const st = (i, h, t) => el('li', UI.icon(i, 26), el('div', el('h3', h), el('p', t)));

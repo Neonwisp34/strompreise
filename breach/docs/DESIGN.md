@@ -180,6 +180,7 @@ The sides swap: the player attacks Halden & Pryce, cl4ude defends it. Same simul
 | Every technique needs its range module, with no skip switch | That is the point of the mode |
 | The mail composer offers stories written for this fictional company and no free text | It teaches why a lure works without becoming a tool for writing real ones |
 | Winning shows what it did to the people at Halden & Pryce and what would have stopped it | The mode should make better defenders |
+| A "Watch how" demo plays before each shift and a tap-any-word glossary runs everywhere | Players called the game too jargon-heavy. The demo is a ghost-cursor walkthrough on a schematic stage (no live world, so it never breaks); the defender version shows the console, the attacker version shows the terminal. Both are skippable and auto-play only once per shift |
 | No new attack detail: explanations stay conceptual, commands stay elided | Same test as before, extended to this mode |
 
 ### Checklist
