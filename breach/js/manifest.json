@@ -3,6 +3,6 @@
     "js/core/util.js", "js/core/vfs.js", "js/core/eventlog.js", "js/core/host.js", "js/core/world.js", "js/core/analyze.js", "js/core/actions.js", "js/core/seed.js",
     "js/core/shellcmd.js",
     "js/attack/techniques.js", "js/attack/toolkit.js", "js/attack/attacker.js", "js/attack/taunts.js", "js/attack/ambient.js", "js/attack/bot.js", "js/attack/player.js", "js/attack/defender.js",
-    "js/content/lessons.js", "js/content/documents.js", "js/content/emails.js", "js/content/levels.js", "js/red/range.js", "js/red/ops.js"
+    "js/content/lessons.js", "js/content/documents.js", "js/content/emails.js", "js/content/levels.js", "js/red/range.js", "js/attack/redshell.js", "js/red/ops.js"
   ]
 }

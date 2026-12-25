@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path'); const URL = 
 const play = async id => {
   const B = BREACH, R = B.Red, $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], nap = ms => new Promise(f => setTimeout(f, ms));
   const m = B.Range.get(id), btn = (rx, sc) => $$('button', $(sc || 'body')).find(b => rx.test(b.textContent) && !b.disabled);
-  B.Save.data.red.trained[id] = 0; R.lesson(id); if (!btn(/Go to the range/)) return 'no lesson button';
+  B.Save.data.red.trained[id] = 0; B.Save.data.settings.redui = 'btn'; R.lesson(id); if (!btn(/Go to the range/)) return 'no lesson button';
   btn(/Go to the range/).click(); await nap(30); const C = R.C; C.paused = true;
   if (m.prof) {
     if (!btn(/Open the workshop/, '.rcoach')) return 'coach does not ask for the workshop';

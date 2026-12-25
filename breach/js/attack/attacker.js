@@ -279,8 +279,8 @@
       const t = this.w.t;
       for (const p of this.persist) {
         if (!p.alive() || p.door) continue; const h = p.host; if (!h.online || h.isolated) { p.t0 = null; continue; }
-        if (p.fam === 'task' && t > (p.tick || 0)) { p.tick = t + 45; if (p.obj.state === 'Ready') h.runTask(p.obj); }
-        if (this.on(h) || p.dud) { p.t0 = null; continue; } if (p.t0 === null) { const [a, b] = REVIVE[p.fam] || [20, 40]; p.t0 = t + this.r.float(a, b) * (h.role === 'workstation' || p.fam !== 'runkey' ? 1 : 1.6) / Math.sqrt(this.speed); continue; }
+        if (p.fam === 'task' && !p.slow && t > (p.tick || 0)) { p.tick = t + 45; if (p.obj.state === 'Ready') h.runTask(p.obj); }
+        if (this.on(h) || p.dud) { p.t0 = null; continue; } if (p.t0 === null) { const [a, b] = REVIVE[p.slow ? 'runkey' : p.fam] || [20, 40]; p.t0 = t + this.r.float(a, b) * (h.role === 'workstation' || p.fam !== 'runkey' ? 1 : 1.6) / Math.sqrt(this.speed); continue; }
         if (t < p.t0) continue; p.t0 = null; if (p.ld.file && !h.fs.exists(p.ld.file)) { p.dud = true; this.w.log({ side: 'env', host: h.id, tid: p.tid, title: `${p.art.label.split(/ that |: /)[0]} fires into nothing`, detail: `${p.ld.file} is gone, so there is nothing left to start.` }); this.em('dud', { p }); continue; } if (this.viable(p)) this.revive(p);
       }
     }

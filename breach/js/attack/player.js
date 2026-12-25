@@ -75,11 +75,13 @@
       this.profile = { form: 'exe', loader: 'file', names: 'plain', sleep: 'normal', channel: 'auto', pace: 'normal' }; this.choice = {}; this.story = []; this.sessionsLost = 0; this.reentry = 0; this.compose = null; this._cur = null; this.base = this.speed; this.warned = {};
       const k = this.k, tell = k.tell, av = k.avStops, spot = k.spot, pick = k.pickName, me = this;
       /* How loud a step is depends on the pace chosen for it and on how ordinary the names look. */
-      k.tell = function (p, ...r) { if (p >= 1) return tell.call(k, p, ...r); if (me.training) return tell.call(k, 1, ...r); const f = PACE[(me._cur && me._cur.pace) || me.profile.pace].noise * (me.profile.names === 'masq' ? 0.8 : 1.05); return tell.call(k, Math.min(0.99, p * f), ...r); };
+      k.tell = function (p, ...r) { if (p >= 1) return tell.call(k, p, ...r); if (me.training) return tell.call(k, 1, ...r); const f = PACE[(me._cur && me._cur.pace) || me.profile.pace].noise * me.looks(); return tell.call(k, Math.min(0.99, p * f), ...r); };
       k.avStops = function (...x) { return me.training ? false : av.apply(k, x); };
       const named = f => function (...x) { const s = me.skill; me.skill = me.profile.names === 'masq' ? Math.max(s, 0.5) : 0.2; try { return f.apply(k, x); } finally { me.skill = s; } }; k.spot = named(spot); k.pickName = named(pick);
       this.ev.on('killed', () => this.sessionsLost++);
     }
+    /** How ordinary the names of the current step look. A typed name counts for itself, but blending in has to be learned first. */
+    looks() { const c = this._cur && this._cur.c; if (c && c.nm) return c.look < 0 ? 1.4 : c.look > 0 && !this.needs('names', 'masq') ? 0.8 : 1.05; return this.profile.names === 'masq' ? 0.8 : 1.05; }
     /** Staff who were warned click less. */
     get aware() { return this.w.aware || 0; }
     /* ---------- the planner is off ---------- */
@@ -118,7 +120,7 @@
     launch(x, o = {}) {
       if (this.w.over || this.evicted) return { ok: false, msg: 'It is over.' }; if (this.ops.length >= this.nOps) return { ok: false, msg: `You have ${this.nOps} hands. Both are busy.` }; if (x.locked) return { ok: false, msg: 'Not cleared yet. Practise it on the range first.' };
       const now = this.contexts(x.d).find(y => (y.c.key || '') === (x.c.key || '') && y.tid === x.tid && (!x.c.imp || y.c.imp === x.c.imp) && (!x.c.variant || y.c.variant.id === x.c.variant.id)); if (!now) return { ok: false, msg: this.look(x.d).why || 'That is no longer possible.' };
-      const d = x.d, me = this, c = Object.assign({}, now.c); if (o.opt) c.opt = o.opt; if (d.id === 'phish') { const m = this.checkCompose(o.compose, c.variant); if (!m.ok) return m; c.mail = m.mail; }
+      const d = x.d, me = this, c = Object.assign({}, now.c); if (o.opt) c.opt = o.opt; if (o.typed) c.typed = o.typed; if (o.sc) c.sc = o.sc; if (o.nm) { c.nm = o.nm; c.look = o.look || 0; } if (d.id === 'phish') { const m = this.checkCompose(o.compose, c.variant); if (!m.ok) return m; c.mail = m.mail; }
       const pace = PACE[o.pace] ? o.pace : this.profile.pace; const wrap = n => d[n] && function (a, k, cc, op, dt) { const p = me._cur, n0 = me._pace; me._cur = op; try { return d[n].call(d, a, k, cc, op, dt); } finally { me._cur = p; me._pace = n0; } };
       const def = Object.assign({}, d, { start: (a, k, cc, op) => { op.pace = pace; return wrap('start')(a, k, cc, op); }, done: (a, k, cc, op) => { const r = wrap('done')(a, k, cc, op); op.result = r; return r; } }); if (d.tick) def.tick = wrap('tick');
       this.speed = this.base * (this.training ? 1.7 : 1) / PACE[pace].dur / SLEEP[this.profile.sleep].dur; const n = this.ops.length; try { this.begin(def, c, now.tid); } finally { this.speed = this.base; } const op = this.ops[n]; if (op) op.pace = pace; return { ok: true, msg: op ? op.title : 'Stopped before it began.', op: op || null };

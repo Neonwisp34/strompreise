@@ -248,3 +248,23 @@ The first version made cl4ude weaker. On operation 10 a sensible adviser raised 
 | 10 | 32% | 28% | 32% |
 
 The advisers were scripts. How well the real Claude plays, and what it writes, was not tested: it answers only on the hosted page.
+
+### The attacker's terminal
+
+The player asked for typing instead of clicking, as authentic as possible, with made-up names wherever a real command would be a weapon. The terminal (`js/attack/redshell.js`, `js/red/term.js`) stands next to the buttons and does exactly the same things.
+
+| Decision | Why |
+|---|---|
+| Real Windows commands for looking around, autostarts, accounts, hiding, searching, copying and signing in elsewhere | They are ordinary administration, documented by Microsoft, and the player learns something true. Syntax is as strict as the original, down to the space after `binPath=`. The output comes from the simulated machine, seen as the stolen account |
+| Invented tools for everything that steals, breaks in, blinds or destroys | The steps and their order follow the technique, the names and arguments exist only here. `man` gives the ATT&CK ID and says that the tool is made up. Nothing says what it stands for in a real toolbox, and the trace line leaves out registry paths and file names for these tools |
+| Tool names were searched on GitHub | One name used so far belonged to a real research tool for hidden channels. It is called "understudy" now |
+| Steps have to be typed in order | That is the part worth learning. Going too fast gives an error and sometimes an alert |
+| Real commands leave a real process event | Looking around is quiet, but not invisible. Many commands within seconds are reported as a burst |
+| Typed names count | "OneDriveSync" is less suspicious than "TotallyNotMalware". The discount needs the lesson on names, like in the workshop |
+| `/sc minute` brings the implant back faster than `/sc onlogon` | It does so in reality |
+| A path that does not exist is accepted | Windows accepts it, too. It starts nothing and is evidence |
+| Typed passwords are refused | Nobody should type a password into a game. `net user ... /random` is real and does the job |
+| The clock waits while a line is being typed | Otherwise slow typists lose to the clock. `wait off` turns it off |
+| Buttons are the default on phones | Typing long lines on glass is no fun. The strip above the keyboard offers whole lines, Tab and history |
+
+Checked by `tools/test-term.js` (all lessons cleared by typing only, whole matches typed by a bot, syntax errors, forbidden words) and `tools/test-term-ui.js` (four screen sizes). Not checked: a real iPad keyboard.

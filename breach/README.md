@@ -24,9 +24,10 @@ The desktop is there to be used: PowerShell (`bx` lists the response commands), 
 1. Choose **Attack instead**, then **Start training**. Every technique has a lesson on the range: a short explanation, one exercise on a network nobody defends, one question about the trace it leaves. That clears it for live use. There is no way around it.
 2. Operation 1 needs six lessons, the later ones build on those. The briefing lists what is missing.
 3. In an operation, orange tools can be used now. The others say what they need. Time stands still while a card is open.
-4. Get in, set up an autostart (scheduled task, Run key), then follow the steps at the top. Without an autostart, one ended process can throw you out. From operation 4 on, have a second channel ready as well.
-5. The meter at the top right shows how alarmed cl4ude is. Loud moves wake it up. It ends processes, quarantines files, blocks your servers, resets passwords, patches, isolates and rebuilds machines, and warns the staff.
-6. From operation 7 on you no longer see its alerts, only what happens to you.
+4. Type or click: the console has a **terminal** and **buttons**, and both do the same things. In the terminal, looking around, autostarts, accounts and copying use the real Windows commands. Tools that steal, break in or destroy are invented for this game: real steps, made-up names. `todo` lists what is possible now, `man <command>` explains a command, Tab completes, and the clock waits while you type.
+5. Get in, set up an autostart (scheduled task, Run key), then follow the steps at the top. Without an autostart, one ended process can throw you out. From operation 4 on, have a second channel ready as well.
+6. The meter at the top right shows how alarmed cl4ude is. Loud moves wake it up. It ends processes, quarantines files, blocks your servers, resets passwords, patches, isolates and rebuilds machines, and warns the staff.
+7. From operation 7 on you no longer see its alerts, only what happens to you.
 
 ## Live mode
 
@@ -47,6 +48,8 @@ node tools/test-apps.js
 node tools/test-attack.js
 node tools/test-red.js
 node tools/test-red-ui.js
+node tools/test-term.js
+node tools/test-term-ui.js
 node tools/balance.js 40 all
 node tools/balance-red.js 40 all --briefing
 node tools/test-live.js

@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const B = G.BREACH, KEY = 'breach.save.v1', S = B.Save = {}; const RANK = 'FDCBAS';
-  const blank = () => ({ v: 1, levels: {}, seen: {}, endless: [], runs: 0, wins: 0, onboarded: false, settings: { vol: 0.6, mute: false, music: 0.7, speed: 1, unlockAll: false, login: false, chat: true, live: false, coach: true, cards: true, theme: 'light' }, red: { trained: {}, ops: {}, runs: 0 }, at: 0 });
+  const blank = () => ({ v: 1, levels: {}, seen: {}, endless: [], runs: 0, wins: 0, onboarded: false, settings: { vol: 0.6, mute: false, music: 0.7, speed: 1, unlockAll: false, login: false, chat: true, live: false, coach: true, cards: true, theme: 'light', redui: '' }, red: { trained: {}, ops: {}, runs: 0 }, at: 0 });
   S.data = blank(); S.cloud = 'none'; let ref = null, tm = 0, read = false;
   const better = (a, b) => RANK.indexOf(a) > RANK.indexOf(b) ? a : b;
   const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
